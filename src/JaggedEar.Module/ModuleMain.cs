@@ -80,7 +80,7 @@ namespace JaggedEar.Module
             _updateCheck.Start(host.ModVersion);
         }
 
-        // "Jagged Ear 0.1.0 loaded", once per launch: the host remembers it was said, so a reload stays quiet.
+        // "Jagged Ear 0.0.1 loaded", once per launch: the host remembers it was said, so a reload stays quiet.
         private void AnnounceLaunch()
         {
             if (_host.LaunchAnnounced) return;

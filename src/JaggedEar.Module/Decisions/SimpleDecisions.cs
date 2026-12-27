@@ -139,6 +139,7 @@ namespace JaggedEar.Module.Decisions
         private void Add(ElementType element)
         {
             var chosen = Chosen;
+            if (!A.AllowRepeatElements && chosen.Contains(element)) return;
             chosen.Add(element);
             bool all = A.ChooseElementsReason == ChooseElementsReason.DiscardMarkers && A.Spirit.ElementMarkers.Values.Sum() == chosen.Count;
             if (chosen.Count == A.NumberOfElementsToChoose || all) Submit(chosen);

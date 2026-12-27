@@ -12,7 +12,7 @@ namespace JaggedEar.Contracts
         void LogWarning(string message);
         void LogError(string message);
 
-        /// <summary>The running mod version ("0.1.0"), for the launch line.</summary>
+        /// <summary>The running mod version ("0.0.1"), for the launch line.</summary>
         string ModVersion { get; }
 
         /// <summary>The single funnel for everything the mod says (the host owns its lifetime).</summary>

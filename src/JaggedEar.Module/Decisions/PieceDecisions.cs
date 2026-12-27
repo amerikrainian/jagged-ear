@@ -27,6 +27,8 @@ namespace JaggedEar.Module.Decisions
         protected abstract int? Max { get; }
         protected abstract string FinishLabel { get; }
         protected virtual bool CanTake(PieceController piece) => true;
+        /// <summary>Whether these may go together as they are.</summary>
+        protected virtual bool Fits(ICollection<PieceController> taken) => true;
 
         protected int Most => Math.Min(Max ?? int.MaxValue, Allowed(Pool).Count());
         private int Least => WantsAll ? Most : Math.Min(Min ?? 0, Pool.Count());
@@ -90,7 +92,7 @@ namespace JaggedEar.Module.Decisions
         public override IEnumerable<Choice> Buttons()
         {
             yield return Choice.Button("finish", () => Strings.F("decision.finish_count", FinishLabel, Taken.Count, Most), Finish,
-                () => Taken.Count >= Least && Taken.Count <= Most);
+                () => Taken.Count >= Least && Taken.Count <= Most && (Taken.Count == 0 || Fits(Taken)));
             foreach (var button in base.Buttons()) yield return button;
         }
     }
@@ -103,7 +105,8 @@ namespace JaggedEar.Module.Decisions
         protected override int? Min => A.MinNumberOfPiecesToGather;
         protected override int? Max => A.MaxNumberOfPiecesToGather * (A.AllowSacredSites ? 2 : 1);
         protected override string FinishLabel => Strings.Get("decision.gather");
-        protected override bool CanTake(PieceController piece) => A.ArePiecesAllowedToBeGathered(Taken.Concat(new[] { piece }));
+        protected override bool CanTake(PieceController piece) => A.GetPiecesAllowedToBeGathered(Taken.ToList()).Contains(piece);
+        protected override bool Fits(ICollection<PieceController> taken) => !A.MaxNumberOfLandsToGatherFrom.HasValue || A.ArePiecesAllowedToBeGathered(taken);
 
         public override string Prompt => Limits(Strings.F("decision.gather_into", Kinds(Pool), Lands.Name(A.IslandLocationToGatherInto)), Min, Max);
 

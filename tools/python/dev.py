@@ -9,6 +9,7 @@
   module                      generation, DLL write times, Harmony patches
   nav                         our navigator: screen stack, focused node, every node in the render
   input VERB [VERB ...]       dispatch inputs (ui.down, ui.next, ui.activate, ui.back, ui.tooltip, mod.menu...)
+  mute [on|off]               keep the mod's speech to the log, unheard (on after launch)
   speech [--since N] [--tail K]   what the mod spoke
   log [--grep S] [--tail K]   the mod's log lines
   gui [--grep REGEX] [--context N]   the raw uGUI hierarchy, optionally around lines matching a regex
@@ -51,6 +52,12 @@ def call(route: str, body: str | None = None, method: str | None = None, timeout
         sys.exit(f"dev server not reachable at {gamelib.DEV_URL}: {e}")
 
 
+def mute(on: bool) -> str:
+    """Whether what the mod says stays in the speech log alone, unheard."""
+    value = '"1"' if on else "null"
+    return call("/eval", body=f'System.AppDomain.CurrentDomain.SetData("jaggedear.mute", {value})').strip()
+
+
 def cmd_launch(_: argparse.Namespace) -> int:
     steam = Path(r"C:\Program Files (x86)\Steam\steam.exe")
     subprocess.Popen([str(steam), "-applaunch", gamelib.STEAM_APP_ID])
@@ -60,7 +67,8 @@ def cmd_launch(_: argparse.Namespace) -> int:
         try:
             with urllib.request.urlopen(gamelib.DEV_URL + "/health", timeout=2) as resp:
                 if resp.status == 200:
-                    print(" up")
+                    mute(True)
+                    print(" up, muted (dev.py mute off to hear it)")
                     return 0
         except (urllib.error.URLError, OSError):
             print(".", end="", flush=True)
@@ -108,6 +116,7 @@ def main() -> int:
     for name in ("health", "reload", "module", "nav", "actions", "launch", "kill"):
         sub.add_parser(name)
     p = sub.add_parser("input"); p.add_argument("verbs", nargs="+")
+    p = sub.add_parser("mute"); p.add_argument("state", choices=["on", "off"], nargs="?", default="on")
     p = sub.add_parser("speech"); p.add_argument("--since", type=int, default=0); p.add_argument("--tail", type=int, default=20)
     p = sub.add_parser("log"); p.add_argument("--grep"); p.add_argument("--tail", type=int, default=30)
     p = sub.add_parser("gui"); p.add_argument("--grep"); p.add_argument("--context", type=int, default=0)
@@ -134,6 +143,9 @@ def main() -> int:
     if args.cmd == "input":
         for verb in args.verbs:
             print(call("/input", body=verb).rstrip())
+        return 0
+    if args.cmd == "mute":
+        print(mute(args.state == "on") or f"mute {args.state}")
         return 0
     if args.cmd == "speech":
         lines = call("/speech", query={"since": args.since}).rstrip().splitlines()

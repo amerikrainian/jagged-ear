@@ -44,6 +44,7 @@ namespace JaggedEar.Module.Decisions
             { typeof(StartOfGameActivation), null },
         };
 
+        private static float? _aloneSince;
         private static readonly HashSet<Type> _unknown = new HashSet<Type>();
 
         /// <summary>The activations the player can act on now.</summary>
@@ -73,8 +74,14 @@ namespace JaggedEar.Module.Decisions
                 if (view != null) all.Add(make().Bind(activation, view));
             }
             all.RemoveAll(d => d.IsSettled);
-            // What can be taken back is no question by itself: alone, it is on its way out with the phase.
-            if (all.All(d => d.Rank >= 5)) all.Clear();
+            // What can be taken back is no question by itself: alone, it is on its way out with the phase,
+            // unless it goes on being all there is.
+            if (all.Count == 0 || all.Any(d => d.Rank < 5)) _aloneSince = null;
+            else
+            {
+                if (_aloneSince == null) _aloneSince = UnityEngine.Time.unscaledTime;
+                if (UnityEngine.Time.unscaledTime - _aloneSince < 2f) all.Clear();
+            }
             // While something must be settled first, the rest only waits.
             return all.Any(d => d.IsExclusive) ? all.Where(d => d.IsExclusive).ToList() : InOrder(all);
         }

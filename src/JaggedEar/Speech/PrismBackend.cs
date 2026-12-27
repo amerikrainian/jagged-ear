@@ -66,6 +66,11 @@ namespace JaggedEar.Speech
 
         public void Speak(string text, bool interrupt)
         {
+#if DEBUG
+            // The dev driver's games are read from the speech log: whoever is at the computer meanwhile
+            // need not hear them (dev.py mute, on after dev.py launch).
+            if (System.AppDomain.CurrentDomain.GetData("jaggedear.mute") != null) return;
+#endif
             if (!IsAvailable)
                 return;
             try
