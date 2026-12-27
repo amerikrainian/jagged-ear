@@ -41,7 +41,7 @@ namespace JaggedEar.Module.Screens.Game
         public static string Named(string key) => Live.Spirits.Count() > 1 ? Strings.F("spirit.of", Strings.Get(key), Spirit?.ShortTitle) : Strings.Get(key);
     }
 
-    /// <summary>The spirit's cards: hand, in play, discard, each a section. A card that can be played or
+    /// <summary>The spirit's cards: hand, in play, discard, each a section laid out left to right. A card that can be played or
     /// used now is, by Enter, as from the decision's own list.</summary>
     internal sealed class CardsSection : ScreenSection
     {
@@ -64,9 +64,10 @@ namespace JaggedEar.Module.Screens.Game
         {
             var cards = place?.CardControllers.ToList() ?? new List<CardController>();
             b.SetRegion(name).PushContext(Strings.F("cards.pile", Strings.Get(name), cards.Count));
+            b.StartRow(edges: true);
             if (cards.Count == 0) b.AddItem(ControlId.Structural(name + ":none"), GameNodes.Text(() => Strings.Get("cards.none")));
             foreach (var card in cards) b.AddItem(ControlId.Structural(name + ":" + card.Identifier + card.InstanceIdentifier), live ? Thing(card) : Nodes.Of(card));
-            b.PopContext();
+            b.EndRow().PopContext();
         }
 
         /// <summary>A card or power, with what can be done with it now on Enter.</summary>
