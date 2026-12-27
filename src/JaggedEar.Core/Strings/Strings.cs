@@ -495,7 +495,6 @@ namespace JaggedEar.Core.Strings
             D("part.effects", "Effects in play"),
             D("part.ravage_later", "Ravage next turn"),
             D("part.build_later", "Build next turn"),
-            D("part.neighbours", "Neighbouring lands"),
             D("part.state", "State"),
             D("part.cost", "Cost"),
             D("part.speed", "Speed"),

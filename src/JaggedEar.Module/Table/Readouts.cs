@@ -11,8 +11,8 @@ namespace JaggedEar.Module.Table
         public static readonly Readout Land = new Readout("land", new[]
         {
             "name", "target", "scenario", "invaders", "dahan", "presence", "sacred_site", "blight", "tokens", "defend", "isolated", "ravage", "build",
-            "marker", "coastal", "effects", "ravage_later", "build_later", "neighbours",
-        }, "coastal", "effects", "ravage_later", "build_later", "neighbours").Shortens("invaders", "ravage", "ravage_later");
+            "marker", "coastal", "effects", "ravage_later", "build_later",
+        }, "coastal", "effects", "ravage_later", "build_later").Shortens("invaders", "ravage", "ravage_later");
 
         public static readonly Readout Power = new Readout("power", new[]
         {

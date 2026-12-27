@@ -64,7 +64,6 @@ namespace JaggedEar.Module.Table
                 new Fact("effects", () => string.Join(". ", Effects(land))),
                 new Fact("ravage_later", () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.NextTurn)) { OwnLine = true, Short = () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.NextTurn, damageOnly: true) },
                 new Fact("build_later", () => Forecast(land, InvaderActionType.Build, NextOccurrence.NextTurn)) { OwnLine = true },
-                new Fact("neighbours", () => Around(land)) { OwnLine = true },
             };
             return facts;
         }
