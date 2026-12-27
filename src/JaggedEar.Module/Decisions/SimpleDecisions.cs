@@ -4,6 +4,7 @@ using System.Linq;
 using Handelabra.SpiritIsland.Engine;
 using Handelabra.SpiritIsland.Engine.Controller;
 using Handelabra.SpiritIsland.View;
+using JaggedEar.Core.Screens;
 using JaggedEar.Core.Strings;
 using JaggedEar.Core.Text;
 using JaggedEar.Module.Table;
@@ -181,16 +182,58 @@ namespace JaggedEar.Module.Decisions
                 };
             }
         }
+
+        /// <summary>The groups used this turn that may be taken back whole, as the button across them does;
+        /// one of a single part is that part.</summary>
+        public IEnumerable<ChoiceOption> Undos()
+            => Activation is UnlockGrowthGroupActivation ? Enumerable.Empty<ChoiceOption>()
+                : Allowed(((SelectGrowthGroupActivation)Activation).GrowthGroupChoices).Where(g => g.HasBeenUsedThisTurn && g.GrowthOptionControllers.Count > 1)
+                    .Select(g => new ChoiceOption(Strings.F("growth.undo_all", Spirits.Growth(g)), () => Submit(g)));
     }
 
-    /// <summary>A growth option to use, or one to take back.</summary>
+    /// <summary>What a spirit may take back of its growth: one line that opens a list, as the game folds its
+    /// growth panel into a button once growth is done.</summary>
+    internal sealed class UndoGrowthDecision : Decision
+    {
+        private readonly List<GrowthDecision> _parts;
+        private readonly GrowthGroupDecision _groups;
+
+        public UndoGrowthDecision(List<GrowthDecision> parts, GrowthGroupDecision groups)
+        {
+            _parts = parts;
+            _groups = groups;
+            Bind(parts[0].Activation, null);
+        }
+
+        private SpiritController Spirit => ((SpiritPhaseActivation)Activation).SpiritWithGrowth;
+
+        // One line whichever parts are left.
+        public override string Key => "UndoGrowth:" + Spirit.Identifier;
+        public override int Rank => 6;
+        public override string Prompt => null;
+
+        public override IEnumerable<Choice> Choices()
+        {
+            yield return Choice.Button("undo", Title, () => ChoiceSubmenuScreen.Open(Title(),
+                (_groups?.Undos() ?? Enumerable.Empty<ChoiceOption>()).Concat(_parts.Select(p => p.Option())).ToList()));
+        }
+
+        public override IEnumerable<Choice> Buttons() { yield break; }
+
+        private string Title() => Owner != null ? Owner.ShortTitle + ": " + Strings.Get("growth.undo") : Strings.Get("growth.undo");
+    }
+
+    /// <summary>A growth option to use, or one to take back (in <see cref="UndoGrowthDecision"/>'s list).</summary>
     internal sealed class GrowthDecision : Decision
     {
         private SpiritPhaseActivation A => (SpiritPhaseActivation)Activation;
         public bool IsUndo => Activation is UndoSpiritPhaseActivation;
+        public SpiritController Spirit => A.SpiritWithGrowth;
         public override int Rank => IsUndo ? 5 : 1;
 
-        public override string Prompt => IsUndo ? Strings.Get("growth.undo") : Strings.Get("growth.option");
+        public override string Prompt => Strings.Get("growth.option");
+
+        public ChoiceOption Option() => new ChoiceOption(Spirits.Growth(A.GrowthOptionController), () => Submit());
 
         public override IEnumerable<Choice> Choices()
         {
@@ -198,7 +241,7 @@ namespace JaggedEar.Module.Decisions
             yield return new Choice
             {
                 Id = Activation.Identifier, Subject = option, Take = () => Submit(),
-                Label = () => IsUndo ? Strings.F("growth.undo_one", Spirits.Growth(option)) : Spirits.Growth(option),
+                Label = () => Spirits.Growth(option),
             };
         }
     }

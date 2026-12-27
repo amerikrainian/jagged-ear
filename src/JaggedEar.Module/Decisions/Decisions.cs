@@ -75,7 +75,11 @@ namespace JaggedEar.Module.Decisions
                 var view = make == null ? null : Live.View.ActivationViewFactory.GetViewForActivation(activation, Live.View);
                 if (view != null) all.Add(make().Bind(activation, view));
             }
-            all.RemoveAll(d => d.IsSettled);
+            var undos = all.OfType<GrowthDecision>().Where(d => d.IsUndo).ToList();
+            var folded = undos.GroupBy(d => d.Spirit).Select(g => new UndoGrowthDecision(g.ToList(),
+                all.OfType<GrowthGroupDecision>().FirstOrDefault(s => ((SelectGrowthGroupActivation)s.Activation).SpiritController == g.Key && !(s.Activation is UnlockGrowthGroupActivation)))).ToList();
+            all.RemoveAll(d => d.IsSettled || undos.Contains(d));
+            all.AddRange(folded);
             // What can be taken back is no question by itself: alone, it is on its way out with the phase,
             // unless it goes on being all there is.
             if (all.Count == 0 || all.Any(d => d.Rank < 5)) _aloneSince = null;

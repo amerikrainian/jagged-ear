@@ -372,8 +372,8 @@ namespace JaggedEar.Core.Strings
 
             D("growth.choose", "choose growth"),
             D("growth.option", "growth options"),
-            D("growth.undo", "growth that can be taken back"),
-            D("growth.undo_one", "take back {0}"),
+            D("growth.undo", "take back growth"),
+            D("growth.undo_all", "all of it: {0}"),
             D("growth.used", "used"),
             D("growth.locked", "locked"),
             D("growth.unusable", "unavailable"),
