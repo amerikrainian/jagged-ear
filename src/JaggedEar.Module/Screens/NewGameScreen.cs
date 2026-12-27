@@ -62,7 +62,13 @@ namespace JaggedEar.Module.Screens
                 if (Setup.Boards.Count > 1 && !Thematic)
                     b.AddItem(ControlId.Structural("setup:layout"), GameNodes.Button(() => Strings.Get("setup.default_layout"), DefaultLayout));
                 if (view.ToggleBoardSideButton.gameObject.activeSelf)
-                    b.AddItem(ControlId.Structural("setup:side"), GameNodes.Button(view.ToggleBoardSideButton, () => view.BoardSideLabel.Content()));
+                    {
+                    // The label is blank while the boards turn over: the side is said once they have.
+                    var side = GameNodes.Button(view.ToggleBoardSideButton, () => null);
+                    side.Announcements = new[] { new NodeAnnouncement(() => view.BoardSideLabel.text, live: true, kind: AnnouncementKinds.Label) }.Concat(side.Announcements.Skip(1)).ToList();
+                    side.SearchText = () => view.BoardSideLabel.text;
+                    b.AddItem(ControlId.Structural("setup:side"), side);
+                }
                 b.AddItem(ControlId.Structural("setup:sort"), GameNodes.Button(view.SpiritContainer.SortButton, () => Strings.F("setup.sort", view.SpiritContainer.SortButtonLabel.Content())));
             }
             if (view.BoardWarningIndicator.activeSelf) b.AddItem(ControlId.Structural("setup:warning"), GameNodes.Text(() => Strings.Get("setup.board_warning")));
@@ -96,7 +102,7 @@ namespace JaggedEar.Module.Screens
         private static int MaxSpirits => DLCHelper.MaximumNumberOfSpirits;
         private static int MaxBoards => MaxSpirits + (DLCHelper.IsExtraIslandBoardAllowed ? 1 : 0);
 
-        private static string BoardName(string id) => Strings.F("board.name", DefinitionCache.FindDefinitionByIdentifier<IslandBoardDefinition>(id).ShortTitle);
+        private static string BoardName(string id) => Strings.F("board.name", DefinitionCache.FindDefinitionByIdentifier<IslandBoardDefinition>(id).Title);
 
         private static string SpiritOn(string id)
         {
@@ -413,7 +419,7 @@ namespace JaggedEar.Module.Screens
             var story = V.StoryPanel;
             if (Popup() != story.gameObject) { base.Build(b); return; }
             b.PushContext(null, Strings.RoleDialog);
-            b.AddItem(ControlId.Structural("story:" + story.DescriptionLabel.text), GameNodes.Text(() => story.DescriptionLabel.Content()));
+            b.AddItem(ControlId.Structural("story:" + story.DescriptionLabel.text), GameNodes.Text(() => story.DescriptionLabel.text));
             int i = 0;
             foreach (var button in story.ButtonParent.GetComponentsInChildren<NewGameStoryButton>())
             {

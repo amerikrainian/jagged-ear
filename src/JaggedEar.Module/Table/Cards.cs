@@ -221,11 +221,12 @@ namespace JaggedEar.Module.Table
             return string.Join("\n", lines);
         }
 
+        // The rules, from its back, ahead of the front's advice on whom it suits.
         private static string Scenario(ScenarioController s)
         {
             var lines = new List<string>();
-            foreach (var section in (s.FrontBodySections ?? Enumerable.Empty<Handelabra.SpiritIsland.Engine.Model.Definitions.BodySectionDefinition>())
-                .Concat(s.BackBodySections ?? Enumerable.Empty<Handelabra.SpiritIsland.Engine.Model.Definitions.BodySectionDefinition>()))
+            foreach (var section in (s.BackBodySections ?? Enumerable.Empty<Handelabra.SpiritIsland.Engine.Model.Definitions.BodySectionDefinition>())
+                .Concat(s.FrontBodySections ?? Enumerable.Empty<Handelabra.SpiritIsland.Engine.Model.Definitions.BodySectionDefinition>()))
                 lines.Add((string.IsNullOrEmpty(section.Title) ? "" : section.Title + ": ") + Join(section.Body));
             return string.Join("\n", lines);
         }

@@ -8,6 +8,7 @@ using JaggedEar.Core.Screens;
 using JaggedEar.Core.Strings;
 using JaggedEar.Core.Text;
 using JaggedEar.Module.Table;
+using JaggedEar.Module.UI;
 
 namespace JaggedEar.Module.Decisions
 {
@@ -78,7 +79,10 @@ namespace JaggedEar.Module.Decisions
                 return;
             }
             var next = g.Pieces.FirstOrDefault(p => !Taken.Contains(p));
-            if (next == null || Taken.Count >= Most || !CanTake(next)) return;
+            if (next == null) return;
+            // One alone: the choice moves to this piece.
+            if (Most == 1) Taken.Clear();
+            if (Taken.Count >= Most || !CanTake(next)) { Later.Frames(1, () => Core.Speech.Say(Strings.F("decision.full", Most)), "limit"); return; }
             Taken.Add(next);
         }
 
@@ -171,31 +175,42 @@ namespace JaggedEar.Module.Decisions
         private List<IslandLocationController> Destinations(PieceController piece)
         {
             var others = To.Where(kv => kv.Key != piece).ToDictionary(kv => kv.Key, kv => kv.Value);
+            if (Most == 1) others.Clear();
             if (others.Count >= Most) return new List<IslandLocationController>();
             return A.PushDestinationChoices.DistinctAndExpandCombinedLands()
                 .Where(l => AllowsDestination(l.Identifier) && A.IsLandAllowedForPiece(piece, l, others)).ToList();
         }
 
+        // With one to push, another piece sent takes its place.
+        private void Send(PieceController piece, LocationController land)
+        {
+            if (Most == 1) To.Clear();
+            To[piece] = land;
+        }
+
+        // After what the key itself says.
+        private void Full() => Later.Frames(1, () => Core.Speech.Say(Strings.F("decision.full", Most)), "limit");
+
         private void Turn(PieceController piece, int sign)
         {
             var lands = Destinations(piece);
-            if (lands.Count == 0) return;
+            if (lands.Count == 0) { Full(); return; }
             int at = To.TryGetValue(piece, out var now) ? lands.IndexOf(now as IslandLocationController) : -1;
             // One stop of the turn is "stays here".
             int next = at + sign;
             if (at < 0) next = sign > 0 ? 0 : lands.Count - 1;
             if (next < 0 || next >= lands.Count) To.Remove(piece);
-            else To[piece] = lands[next];
+            else Send(piece, lands[next]);
         }
 
         private void Pick(PieceController piece)
         {
             var lands = Destinations(piece);
-            if (lands.Count == 0) return;
+            if (lands.Count == 0) { Full(); return; }
             bool at_once = Most == 1 && (A.MinNumberOfPiecesToPush ?? 0) <= 1;
             var options = lands.Select(l => new ChoiceOption(Table.Readouts.Land.Line(Lands.Facts(l)), () =>
             {
-                To[piece] = l;
+                Send(piece, l);
                 if (at_once) Finish();
             })).ToList();
             ChoiceSubmenuScreen.Open(Strings.F("push.where", Pieces.Name(piece)), options);

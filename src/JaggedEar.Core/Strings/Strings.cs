@@ -258,6 +258,10 @@ namespace JaggedEar.Core.Strings
             D("land.defend", "defend {0}"),
             D("land.isolated", "isolated"),
             D("land.marked", "marked {0}"),
+            D("land.inner", "inner land"),
+            D("land.scenario", "scenario land"),
+            D("scan.scenario", "scenario lands"),
+            D("part.scenario", "Scenario land"),
             D("land.target", "target"),
             D("land.nothing", "nothing to choose here"),
 
@@ -405,6 +409,7 @@ namespace JaggedEar.Core.Strings
             D("blight.blighted", "blighted island, {0} blight left"),
             // {0} = fear generated, {1} = needed for a card, {2} = cards earned and waiting.
             D("fear.now", "fear {0} of {1}, {2} fear cards earned"),
+            D("fear.won", "terror victory"),
             D("fear.level", "terror level {0}"),
             D("fear.at_level", "terror level {0}: {1}"),
             D("fear.until", "{0} fear cards to terror level {1}"),
@@ -433,6 +438,8 @@ namespace JaggedEar.Core.Strings
             D("decision.finish", "Finish"),
             // {0} = what is done, {1} = how many so far, {2} = the most.
             D("decision.finish_count", "{0}, {1} of {2}"),
+            // {0} = the most pieces that can be chosen, all chosen.
+            D("decision.full", "{0} is the most"),
             D("decision.push", "Push"),
             D("decision.gather", "Gather"),
             D("decision.damage", "Deal damage"),

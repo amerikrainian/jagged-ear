@@ -45,6 +45,7 @@ namespace JaggedEar.Module.Table
             {
                 new Fact("name", () => Name(land)),
                 new Fact("target", mark ?? (() => null)),
+                new Fact("scenario", () => Scenario(land)),
                 new Fact("invaders", () => Pieces.List(land.PieceControllersInPlay.Where(Pieces.IsInvader)))
                 {
                     Short = () => { int n = land.PieceControllersInPlay.Count(Pieces.IsInvader); return n == 0 ? null : n == 1 ? Strings.Get("land.invader") : Strings.F("land.invaders", n); },
@@ -66,6 +67,15 @@ namespace JaggedEar.Module.Table
                 new Fact("neighbours", () => Around(land)) { OwnLine = true },
             };
             return facts;
+        }
+
+        /// <summary>A land the scenario singles out, which the game outlines on the board: an inner land of
+        /// Guard the Isle's Heart, where a town or city loses the game.</summary>
+        public static string Scenario(IslandLocationController land)
+        {
+            var scenario = land.GameController.ScenarioController;
+            if (scenario?.ScenarioLands == null || !(land is LandController l) || !scenario.ScenarioLands.Contains(l)) return null;
+            return Strings.Get(scenario is Handelabra.SpiritIsland.Engine.Controller.Scenarios.GuardTheIslesHeartScenarioController ? "land.inner" : "land.scenario");
         }
 
         private static string SacredSite(IslandLocationController land)

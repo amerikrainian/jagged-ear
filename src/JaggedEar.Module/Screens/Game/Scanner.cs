@@ -17,7 +17,7 @@ namespace JaggedEar.Module.Screens.Game
     {
         private static readonly string[] Categories =
         {
-            "targets", "ravage", "build", "invaders", "cities", "towns", "explorers", "dahan", "presence", "sacred_sites", "blight", "tokens", "markers",
+            "targets", "ravage", "build", "invaders", "cities", "towns", "explorers", "dahan", "presence", "sacred_sites", "blight", "tokens", "scenario", "markers",
         };
 
         private readonly MapSection _map;
@@ -52,6 +52,7 @@ namespace JaggedEar.Module.Screens.Game
                 case "sacred_sites": return lands.Where(l => Interop.Live.Spirits.Any(s => l.HasSacredSiteOfSpirit(null, s)));
                 case "blight": return Holding(lands, "blight");
                 case "tokens": return lands.Where(l => l.PieceControllersInPlay.Any(p => p is TokenController));
+                case "scenario": return lands.Where(l => Lands.Scenario(l) != null);
                 case "markers": return lands.Where(l => l.PlanningIndicator.HasValue);
                 default: return Enumerable.Empty<IslandLocationController>();
             }

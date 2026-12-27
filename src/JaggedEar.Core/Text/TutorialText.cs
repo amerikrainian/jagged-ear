@@ -45,6 +45,7 @@ namespace JaggedEar.Core.Text
             "Click the Town(.*?) twice to deal it", "Go to the Town$1 and press Right twice, then Finish, to deal it",
             "by clicking the piece and then the Sands", "by choosing each piece and then the Sands",
             "click the (.+?) to select it, then click (.+?) to push it there", "choose the $1, then $2 to push it there",
+            "Click the Reposition on Island button to move a Presence from anywhere on the Island instead\\.", "Choose a Presence on the Island to move it instead.",
             // Hovering.
             "Hover over or right click (.+?) in your hand(?: in the top left)? to see it in detail", "Go to $1 in your hand to hear it in detail",
             "by hovering over or right clicking it", "among your cards",

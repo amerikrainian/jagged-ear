@@ -45,7 +45,7 @@ namespace JaggedEar.Module.Table
             yield return Strings.F("fear.deck", cards);
         }
 
-        public static string Terror(GameController gc) => Strings.F("fear.level", gc.TerrorLevel);
+        public static string Terror(GameController gc) => gc.TerrorLevel > 3 ? Strings.Get("fear.won") : Strings.F("fear.level", gc.TerrorLevel);
 
         public static string Blight(GameController gc)
         {

@@ -39,7 +39,9 @@ namespace JaggedEar.Core.Buffers
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 if (ownRole) roles.Add(text);
                 else if (part.Kind == AnnouncementKinds.Review) review.Add(text);
-                else if (part.OwnLine || part.Kind == AnnouncementKinds.Tooltip) details.Add(text);
+                // Rules text a line per rule: a scenario's whole card is no line to listen for a word in.
+                else if (part.OwnLine) details.AddRange(text.Split('\n'));
+                else if (part.Kind == AnnouncementKinds.Tooltip) details.Add(text);
                 else head.Add(text);
             }
             head.AddRange(roles);
