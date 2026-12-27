@@ -51,8 +51,8 @@ namespace JaggedEar.Module.Screens.Game
             if (any) _idleSince = null;
             else
             {
-                if (_idleSince == null) _idleSince = UnityEngine.Time.unscaledTime;
-                b.AddItem(ControlId.Structural("choice:none"), UI.GameNodes.Text(Idle));
+                if (_idleSince == null || Open.Playing) _idleSince = UnityEngine.Time.unscaledTime;
+                Nothing(b, within: open.Count > 0);
             }
             // Said as it came, and here to be read again: last, as what is asked comes first.
             if (TutorialScreen.Instruction != null) b.SetRegion("tutorial").AddItem(ControlId.Structural("guide"), UI.GameNodes.Text(() => TutorialScreen.Instruction));
@@ -62,8 +62,25 @@ namespace JaggedEar.Module.Screens.Game
         /// <summary>Back at the table from a popup: nothing asked yet is again no news.</summary>
         public void Returned() => _idleSince = null;
 
-        // Between any two choices the game asks nothing for a moment: that is not worth a word.
-        private string Idle() => UnityEngine.Time.unscaledTime - _idleSince < 1f ? null : Interop.Live.Gc?.StateController?.Title;
+        // Between any two choices the game asks nothing for a moment: that is not worth a word, nor is the
+        // same question worth asking again after it, so the gap stands under the prompt the player was at.
+        private void Nothing(GraphBuilder b, bool within)
+        {
+            if (UnityEngine.Time.unscaledTime - _idleSince >= 1f)
+            {
+                b.AddItem(ControlId.Structural("choice:none:idle"), UI.GameNodes.Text(() => Interop.Live.Gc?.StateController?.Title));
+                return;
+            }
+            var at = Navigation.FocusedNode;
+            string id = at?.Id.StructuralKey?.ToString() ?? "";
+            string asked = at != null && Equals(at.StopKey, Stop) && id.StartsWith("choice:") && id != "choice:none:idle" ? at.RegionKey as string : null;
+            if (asked != null) b.SetRegion(asked);
+            if (asked != null && !within) b.PushContext(Strings.Get("game.decision"), positions: false);
+            if (!string.IsNullOrEmpty(asked)) b.PushContext(asked);
+            b.AddItem(ControlId.Structural("choice:none"), UI.GameNodes.Text(() => null));
+            if (!string.IsNullOrEmpty(asked)) b.PopContext();
+            if (asked != null && !within) b.PopContext();
+        }
 
         private static bool Buttons(GraphBuilder b, Decision decision)
         {

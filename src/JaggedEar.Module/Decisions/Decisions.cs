@@ -47,6 +47,29 @@ namespace JaggedEar.Module.Decisions
         private static float? _aloneSince;
         private static readonly HashSet<Type> _unknown = new HashSet<Type>();
 
+        private static float? _playingSince;
+
+        /// <summary>Whether a card is on its way into play or back to the hand. The game takes a second over
+        /// it, closing the other choices and opening them again, and writes what came of it last. Not for
+        /// longer than that: a play that asks something of the player must be answered.</summary>
+        public static bool Playing
+        {
+            get
+            {
+                var view = Live.View;
+                if (view == null || !(IsPlay(view.IntentManager._processingIntent?.Activation)
+                    || view._processingActivations.Any(a => IsPlay(a) && (a.ViewWillCallProceed || view.IntentManager.HasIntent(a)))))
+                {
+                    _playingSince = null;
+                    return false;
+                }
+                if (_playingSince == null) _playingSince = UnityEngine.Time.unscaledTime;
+                return UnityEngine.Time.unscaledTime - _playingSince < 3f;
+            }
+        }
+
+        private static bool IsPlay(Activation activation) => activation is PlayPowerCardActivation || activation is UnplayPowerCardActivation;
+
         /// <summary>The activations the player can act on now.</summary>
         public static List<Activation> Activations()
         {
@@ -57,10 +80,11 @@ namespace JaggedEar.Module.Decisions
         }
 
         /// <summary>The decisions open now; an aim, while one is being taken, alone in front of them. None
-        /// while the tutorial has words waiting: the game would let no choice through.</summary>
+        /// while the tutorial has words waiting, as the game would let no choice through, or while a card is
+        /// being played.</summary>
         public static List<Decision> All()
         {
-            if (Screens.Game.TutorialScreen.Holds) return new List<Decision>();
+            if (Screens.Game.TutorialScreen.Holds || Playing) return new List<Decision>();
             var open = Activations();
             Aim.Tick(open);
             if (Aim.Current != null) return new List<Decision> { Aim.Current };

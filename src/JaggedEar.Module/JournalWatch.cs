@@ -49,6 +49,8 @@ namespace JaggedEar.Module
             // What a thing led to is folded into its own line once that is written ("paid 1 Energy" into
             // the card played): the journal is read when it rests, or at the latest soon after.
             if (_since == null || (now - _changed < 0.4f && now - _since < 1.5f)) return;
+            // A card's elements are written well before the card played, whose line they belong in.
+            if (Decisions.Open.Playing) return;
             _since = null;
             Tell(gc);
         }
