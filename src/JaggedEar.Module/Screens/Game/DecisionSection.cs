@@ -108,7 +108,8 @@ namespace JaggedEar.Module.Screens.Game
             // On the island, what is answered by a land is answered there: say it and leave the cursor.
             var choice = first.Choices().FirstOrDefault(c => !c.Unavailable);
             if (MapSection.Focused && choice?.Land != null) { Core.Speech.Say(first.Asks); return; }
-            if (choice != null) Navigation.FocusNode(Id(first, choice));
+            var to = Top(first);
+            if (to != null) Navigation.FocusNode(to);
             else Navigation.FocusStop(Stop);
         }
 

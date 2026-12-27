@@ -120,6 +120,28 @@ namespace JaggedEar.Module.Decisions
                         Take = () => take(first),
                     };
                 }
+            foreach (var blocked in Blocked(pieces, placed: true)) yield return blocked;
+        }
+
+        /// <summary>The pieces the tutorial keeps the player from, listed as unavailable: without them the
+        /// question ("push explorers, up to 2") would seem to be about nothing.</summary>
+        protected IEnumerable<Choice> Blocked(IEnumerable<PieceController> pieces, bool placed, Func<PieceGroup, string> state = null)
+        {
+            foreach (var land in pieces.Where(p => !Allows(p.Identifier)).GroupBy(p => p.NativeOwnerIslandLocation).OrderBy(g => Lands.All().IndexOf(g.Key)))
+                foreach (var group in Pieces.Groups(land))
+                {
+                    var g = group;
+                    var first = g.Pieces[0];
+                    // No land given: the map marks where something can be chosen.
+                    yield return new Choice
+                    {
+                        Id = first.Identifier,
+                        Subject = first,
+                        Label = () => placed ? At(g.Label, land.Key, first) : g.Label,
+                        State = state == null ? (Func<string>)null : () => state(g),
+                        Unavailable = true,
+                    };
+                }
         }
 
         protected static string At(string label, IslandLocationController land, PieceController piece)

@@ -32,6 +32,7 @@ namespace JaggedEar.Module.Decisions
         protected virtual bool Fits(ICollection<PieceController> taken) => true;
 
         protected int Most => Math.Min(Max ?? int.MaxValue, Allowed(Pool).Count());
+        private int Limit => Math.Min(Max ?? int.MaxValue, Pool.Count()); // the tutorial aside
         private int Least => WantsAll ? Most : Math.Min(Min ?? 0, Pool.Count());
 
         public override IEnumerable<Choice> Choices()
@@ -54,6 +55,7 @@ namespace JaggedEar.Module.Decisions
                         Clear = () => { foreach (var p in g.Pieces) Taken.Remove(p); },
                     };
                 }
+            foreach (var blocked in Blocked(Pool, placed: true)) yield return blocked;
         }
 
         private int Count(PieceGroup g) => g.Pieces.Count(Taken.Contains);
@@ -96,7 +98,7 @@ namespace JaggedEar.Module.Decisions
 
         public override IEnumerable<Choice> Buttons()
         {
-            yield return Choice.Button("finish", () => Strings.F("decision.finish_count", FinishLabel, Taken.Count, Most), Finish,
+            yield return Choice.Button("finish", () => Strings.F("decision.finish_count", FinishLabel, Taken.Count, Limit), Finish,
                 () => Taken.Count >= Least && Taken.Count <= Most && (Taken.Count == 0 || Fits(Taken)));
             foreach (var button in base.Buttons()) yield return button;
         }
@@ -148,6 +150,7 @@ namespace JaggedEar.Module.Decisions
         private PushPiecesActivation A => (PushPiecesActivation)Activation;
         private Dictionary<PieceController, LocationController> To => Drafts.Of<Draft>(Activation).To;
         private int Most => Math.Min(A.MaxNumberOfPiecesToPush ?? int.MaxValue, Allowed(A.PieceChoices).Count());
+        private int Limit => Math.Min(A.MaxNumberOfPiecesToPush ?? int.MaxValue, A.PieceChoices.Count()); // the tutorial aside
         private int Least => WantsAll ? Most : Math.Min(A.MinNumberOfPiecesToPush ?? 0, A.PieceChoices.Count());
 
         public override string Prompt => GatherDecision.Limits(
@@ -165,6 +168,7 @@ namespace JaggedEar.Module.Decisions
                 var rest = alike.Pieces.Where(p => !To.ContainsKey(p)).ToList();
                 if (rest.Count > 0) yield return Row(rest[0], () => Pieces.Counted(rest.Count, alike.Noun, alike.State));
             }
+            foreach (var blocked in Blocked(A.PieceChoices, placed: false)) yield return blocked;
         }
 
         private Choice Row(PieceController p, System.Func<string> label) => new Choice
@@ -226,7 +230,7 @@ namespace JaggedEar.Module.Decisions
 
         public override IEnumerable<Choice> Buttons()
         {
-            yield return Choice.Button("finish", () => Strings.F("decision.finish_count", Strings.Get("decision.push"), To.Count, Most), Finish,
+            yield return Choice.Button("finish", () => Strings.F("decision.finish_count", Strings.Get("decision.push"), To.Count, Limit), Finish,
                 () => To.Count >= Least && To.Count <= Most);
             foreach (var button in base.Buttons()) yield return button;
         }
@@ -272,6 +276,7 @@ namespace JaggedEar.Module.Decisions
                         Clear = () => { foreach (var t in Targets(g)) Dealt.Remove(t); },
                     };
                 }
+            foreach (var blocked in Blocked(A.DamageTargets.OfType<PieceController>(), placed: A.TargetIslandLocation == null, state: State)) yield return blocked;
         }
 
         private static IEnumerable<DamageTargetController> Targets(PieceGroup g) => g.Pieces.OfType<DamageTargetController>();
