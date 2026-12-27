@@ -336,7 +336,7 @@ namespace JaggedEar.Core.Graph
         private GraphNode MakeNode(ControlId id, NodeVtable vtable)
         {
             if (id == null) throw new ArgumentNullException(nameof(id));
-            if (vtable == null || vtable.Announcements == null || vtable.Announcements.Count == 0)
+            if (vtable == null || vtable.Announcements == null || (!(vtable.Announcements is LazyParts) && vtable.Announcements.Count == 0))
                 throw new ArgumentException("A control must have at least one announcement", nameof(vtable));
             // Two controls under one id would lose the player's place between them, but a screen that will
             // not build is one they cannot hear at all: the later one is told apart, and the log says so.

@@ -103,9 +103,60 @@ namespace JaggedEar.Module.Setup
             public bool Turns;
         }
 
+        // The measures the game lays its island out by (IslandView's).
+        private sealed class Measures
+        {
+            public Vector2[] Positions;
+            public int Turn, TurnOffset;
+            public float Phone, Thematic, Canvas;
+        }
+
         private static readonly Dictionary<string, Drawing> _drawings = new Dictionary<string, Drawing>();
+        private static readonly Dictionary<string, Measures> _measures = new Dictionary<string, Measures>();
+        private static readonly HashSet<string> _asked = new HashSet<string>();
         private static string _laid;
         private static Dictionary<string, Matrix4x4> _places;
+
+        /// <summary>Have the game's drawings of these boards read in the background, before a key needs them: read
+        /// on the key, they hold the game up.</summary>
+        public static void Prepare(IEnumerable<string> boards)
+        {
+            bool flat = GameConstants.GetBoardStyle() == BoardStyle.Classic2D;
+            Ahead(Island(flat), drawn => _measures[Island(flat)] = Measure(drawn));
+            foreach (string board in boards) { string at = Address(board, flat); Ahead(at, drawn => _drawings[at] = Read(drawn, at, flat)); }
+        }
+
+        private static void Ahead(string address, System.Action<GameObject> read)
+        {
+            if (!_asked.Add(address)) return;
+            Addressables.LoadAssetAsync<GameObject>(address).Completed += load =>
+            {
+                try { read(load.Result); }
+                catch (System.Exception e) { Core.CoreLog.Error("boards: " + address + " could not be read ahead: " + e); }
+                Addressables.Release(load);
+            };
+        }
+
+        private static string Island(bool flat) => flat ? "IslandView2D" : "IslandView3D";
+        private static string Address(string board, bool flat) => (flat ? "Board2D/" : "Board3D/") + board;
+
+        private static Measures Measure(GameObject drawn)
+        {
+            var like = drawn.GetComponent<IslandView>();
+            return new Measures
+            {
+                Positions = like.AdjacentBoardPositions, Turn = like.RotationIncrement, TurnOffset = like.RotationOffsetAmount,
+                Phone = like.PhonePositionFactor, Thematic = like.ThematicMapFactor, Canvas = like.DefaultCanvasScale,
+            };
+        }
+
+        // Read on the spot.
+        private static T Now<T>(string address, System.Func<GameObject, T> read)
+        {
+            var load = Addressables.LoadAssetAsync<GameObject>(address);
+            try { return read(load.WaitForCompletion()); }
+            finally { Addressables.Release(load); }
+        }
 
         /// <summary>Where a land of the New Game screen's is to be seen once the game is on, or null when the
         /// game has no drawing of it.</summary>
@@ -133,19 +184,18 @@ namespace JaggedEar.Module.Setup
                 + (layout == null ? "" : string.Join(",", layout.Select(p => p.Key + "-" + p.Value)));
             if (key == _laid) return _places;
             var places = new Dictionary<string, Matrix4x4>();
-            var load = Addressables.LoadAssetAsync<GameObject>(flat ? "IslandView2D" : "IslandView3D");
             var root = new GameObject("JaggedEar island");
             try
             {
-                var like = load.WaitForCompletion().GetComponent<IslandView>();
+                if (!_measures.TryGetValue(Island(flat), out var like)) _measures[Island(flat)] = like = Now(Island(flat), Measure);
                 root.SetActive(false);
                 var stand = flat ? root.AddComponent<IslandView2D>() : (IslandView)root.AddComponent<IslandView3D>();
                 stand.IslandBoardParent = root.transform;
-                stand.AdjacentBoardPositions = like.AdjacentBoardPositions;
-                stand.PhonePositionFactor = like.PhonePositionFactor;
-                stand.RotationIncrement = like.RotationIncrement;
-                stand.RotationOffsetAmount = like.RotationOffsetAmount;
-                stand.ThematicMapFactor = like.ThematicMapFactor;
+                stand.AdjacentBoardPositions = like.Positions;
+                stand.PhonePositionFactor = like.Phone;
+                stand.RotationIncrement = like.Turn;
+                stand.RotationOffsetAmount = like.TurnOffset;
+                stand.ThematicMapFactor = like.Thematic;
                 stand._island = island;
                 foreach (var board in island.IslandBoardControllers)
                 {
@@ -160,39 +210,39 @@ namespace JaggedEar.Module.Setup
                 }
                 stand.PositionAllBoardViews(island);
                 // The 2D island is on a canvas, whose units are that much smaller than the measures'.
-                float unit = flat ? 1f / like.DefaultCanvasScale : 1f;
+                float unit = flat ? 1f / like.Canvas : 1f;
                 foreach (var part in stand._boardViews.Values)
                     places[part.name] = Matrix4x4.TRS(part.transform.position * unit, part.transform.rotation, Vector3.one);
             }
             catch (System.Exception e) { Core.CoreLog.Error("boards: could not be laid out, no ways from one to another: " + e); }
-            finally
-            {
-                Object.Destroy(root);
-                Addressables.Release(load);
-            }
+            finally { Object.Destroy(root); }
             _laid = key;
             return _places = places;
         }
 
         private static Drawing Drawn(string board, bool flat)
         {
-            string address = (flat ? "Board2D/" : "Board3D/") + board;
-            if (_drawings.TryGetValue(address, out var known)) return known;
-            var load = Addressables.LoadAssetAsync<GameObject>(address);
-            var drawn = load.WaitForCompletion();
+            string address = Address(board, flat);
+            if (!_drawings.TryGetValue(address, out var drawing)) _drawings[address] = drawing = Now(address, drawn => Read(drawn, address, flat));
+            return drawing;
+        }
+
+        private static Drawing Read(GameObject drawn, string address, bool flat)
+        {
             var view = drawn == null ? null : drawn.GetComponent<IslandBoardView>();
-            var drawing = new Drawing { Lands = new Vector2[0], Offsets = new Vector2[0], Turns = true };
-            if (view == null) Core.CoreLog.Error("boards: no drawing at " + address + ": no ways between its lands");
-            else
+            if (view == null)
             {
-                drawing.Offsets = view.PositionOffsetBySide ?? drawing.Offsets;
-                drawing.Turns = view.RotateBoardWhenPositioning;
-                // Not yet awake, a 3D land has no centre of its own to tell.
-                drawing.Lands = view.LandViews.Select(l => (Vector2)l.transform.TransformPoint(
-                    flat ? l.GetCenterLocalPosition() : l.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.center) - (Vector2)view.transform.position).ToArray();
+                Core.CoreLog.Error("boards: no drawing at " + address + ": no ways between its lands");
+                return new Drawing { Lands = new Vector2[0], Offsets = new Vector2[0], Turns = true };
             }
-            Addressables.Release(load);
-            return _drawings[address] = drawing;
+            return new Drawing
+            {
+                Offsets = view.PositionOffsetBySide ?? new Vector2[0],
+                Turns = view.RotateBoardWhenPositioning,
+                // Not yet awake, a 3D land has no centre of its own to tell.
+                Lands = view.LandViews.Select(l => (Vector2)l.transform.TransformPoint(
+                    flat ? l.GetCenterLocalPosition() : l.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.center) - (Vector2)view.transform.position).ToArray(),
+            };
         }
     }
 }

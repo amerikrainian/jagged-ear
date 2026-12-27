@@ -223,6 +223,7 @@ namespace JaggedEar.Module.Screens
                 bool mine = DLCHelper.IsBoardPlayable(id);
                 options.Add(new ChoiceOption(BoardName(id), () => Place(id), mine ? null : Strings.Get("setup.needs_expansion"), mine) { OnSecondary = () => BoardMapScreen.Open(BoardName(id), board.IslandBoard, joined: false) });
             }
+            Boards.Prepare(V.BoardContainer.ItemParent.Cast<Transform>().Select(c => c.GetComponent<NewGameBoardItemView>()).Where(v => v != null && v.IslandBoard != null).Select(v => v.name));
             ChoiceSubmenuScreen.Open(Strings.Get("setup.add_board"), options);
         }
 
@@ -367,6 +368,7 @@ namespace JaggedEar.Module.Screens
         {
             var view = V;
             if (view == null) return;
+            if (Time.frameCount % 30 == 0) Boards.Prepare(Setup.Boards);
             string now = view.StatusContainer.activeInHierarchy ? view.StatusLabel.Content() : null;
             if (now == _status) return;
             _status = now;

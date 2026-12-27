@@ -17,24 +17,29 @@ namespace JaggedEar.Module.Table
         {
             switch (thing)
             {
-                case IslandLocationController land: return From(Readouts.Land, Lands.Facts(land, state), thing);
-                case PowerCardController card: return From(Readouts.Power, Cards.Power(card, state), thing);
-                case PowerController power when power.OwnerPowerCardController != null: return From(Readouts.Power, Cards.Power(power.OwnerPowerCardController, state), thing);
-                case PowerController power: return From(Readouts.Innate, Cards.Innate(power, state), thing);
-                case CardController card: return From(Readouts.Card, Cards.Other(card, state), thing);
-                case SpiritController spirit: return From(Readouts.Spirit, Spirits.Facts(spirit, state), thing);
+                case IslandLocationController land: return From(Readouts.Land, () => Lands.Facts(land, state), thing);
+                case PowerCardController card: return From(Readouts.Power, () => Cards.Power(card, state), thing);
+                case PowerController power when power.OwnerPowerCardController != null: return From(Readouts.Power, () => Cards.Power(power.OwnerPowerCardController, state), thing);
+                case PowerController power: return From(Readouts.Innate, () => Cards.Innate(power, state), thing);
+                case CardController card: return From(Readouts.Card, () => Cards.Other(card, state), thing);
+                case SpiritController spirit: return From(Readouts.Spirit, () => Spirits.Facts(spirit, state), thing);
                 case PresenceTrackNodeController space: return Plain(() => Strings.F("track.from", Strings.Get("track." + Spirits.Track(space)), Spirits.Space(space)), state, thing);
                 case PieceController piece: return Plain(() => Pieces.Name(piece), state, thing);
                 default: return Plain(() => Spirits.Flat(thing.Title), state, thing);
             }
         }
 
-        public static NodeVtable From(Readout readout, List<Fact> facts, BaseController subject = null) => new NodeVtable
+        public static NodeVtable From(Readout readout, Func<List<Fact>> facts, BaseController subject = null)
         {
-            Announcements = readout.Parts(facts),
-            SearchText = facts[0].Text,
-            Subject = subject == null ? (Func<object>)null : () => subject,
-        };
+            List<Fact> made = null;
+            Func<List<Fact>> once = () => made ?? (made = facts());
+            return new NodeVtable
+            {
+                Announcements = new LazyParts(() => readout.Parts(once())),
+                SearchText = () => once()[0].Text(),
+                Subject = subject == null ? (Func<object>)null : () => subject,
+            };
+        }
 
         private static NodeVtable Plain(Func<string> label, Func<string> state, BaseController subject) => new NodeVtable
         {

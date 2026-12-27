@@ -77,7 +77,7 @@ namespace JaggedEar.Tests
         {
             var at = new Dictionary<string, int> { { "a", 0 }, { "b", 5 }, { "c", 2 } };
             var cycle = new PointCycle<string>(() => new[] { "none", "all" }, c => c == "all" ? at.Keys : Enumerable.Empty<string>(),
-                (p, q) => System.Math.Abs(at[p] - at[q]));
+                p => q => System.Math.Abs(at[p] - at[q]));
             Assert.True(cycle.Turn(1));
             Assert.Equal("all", cycle.Category);
             Assert.Equal("c", cycle.Step(1, "a"));

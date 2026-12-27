@@ -143,7 +143,10 @@ namespace JaggedEar.Module.Table
         /// pair: the game keeps its lists of neighbours whoever they were made for, a spirit's own links in some
         /// and not in others, and would keep ours for its rules.</summary>
         public static List<IslandLocationController> Neighbours(IslandLocationController land)
-            => All(land.GameController).Where(l => !l.Equals(land) && !(l.IsOcean && land.IsOcean) && land.GameController.AreLandsAdjacent(null, land, l)).ToList();
+            => All(land.GameController).Where(l => Touch(land, l)).ToList();
+
+        private static bool Touch(IslandLocationController a, IslandLocationController b)
+            => !a.Equals(b) && !(a.IsOcean && b.IsOcean) && a.GameController.AreLandsAdjacent(null, a, b);
 
         /// <summary>The lands a spirit's rule has made next to one though they do not touch (Open the Ways).</summary>
         private static string Linked(IslandLocationController location)
@@ -189,25 +192,20 @@ namespace JaggedEar.Module.Table
             => string.Join(", ", Neighbours(land).Select(l => new { Land = l, Way = Way(land, l) }).OrderBy(x => x.Way ?? 9)
                 .Select(x => x.Way.HasValue ? WayName(x.Way.Value) + " " + Name(x.Land) : Name(x.Land)));
 
-        /// <summary>How many steps apart two lands are.</summary>
-        public static int Distance(IslandLocationController from, IslandLocationController to)
+        /// <summary>How many steps each land is from one, by a single search outwards.</summary>
+        public static System.Func<IslandLocationController, double> Distances(IslandLocationController from)
         {
-            if (from == null || to == null) return 0;
-            if (from.Equals(to)) return 0;
-            var seen = new HashSet<IslandLocationController> { from };
+            var steps = new Dictionary<IslandLocationController, int> { [from] = 0 };
+            var left = All(from.GameController).Where(l => !l.Equals(from)).ToList();
             var edge = new List<IslandLocationController> { from };
-            for (int steps = 1; edge.Count > 0; steps++)
+            for (int n = 1; edge.Count > 0 && left.Count > 0; n++)
             {
-                var next = new List<IslandLocationController>();
-                foreach (var land in edge)
-                    foreach (var near in Neighbours(land))
-                    {
-                        if (near.Equals(to)) return steps;
-                        if (seen.Add(near)) next.Add(near);
-                    }
+                var next = left.Where(l => edge.Any(e => Touch(e, l))).ToList();
+                foreach (var land in next) steps[land] = n;
+                left.RemoveAll(steps.ContainsKey);
                 edge = next;
             }
-            return 99;
+            return to => steps.TryGetValue(to, out int far) ? far : 99;
         }
     }
 }

@@ -63,6 +63,8 @@ purchase or a link. Test games may write statistics (user: fine), not a leftover
 - Never reword rules text. The game's mouse instructions ("Click and drag") become short prompts.
 - Distinguishing word first, no hints, no fluff, never less information.
 - 0 build warnings.
+- A screen is built ten times a second and the game's garbage collector stops it for an eighth of a second: a
+  `Build` makes no texts and no readouts, only what will (`LazyParts`). A key's work stays under a frame, 16 ms.
 
 ## 6. Screens
 All have their own: main menu and popups, new game (with joining boards), the game, its popups, the

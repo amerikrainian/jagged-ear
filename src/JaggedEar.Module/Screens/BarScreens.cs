@@ -262,7 +262,7 @@ namespace JaggedEar.Module.Screens
                 var card = view.Card;
                 if (card == null) continue;
                 var vt = card is AdversaryController adversary
-                    ? Nodes.From(Readouts.Card, Cards.Every(adversary), card) : Nodes.Of(card);
+                    ? Nodes.From(Readouts.Card, () => Cards.Every(adversary), card) : Nodes.Of(card);
                 b.AddItem(ControlId.Structural("library:card:" + card.Identifier + ":" + card.InstanceIdentifier), vt);
             }
         }

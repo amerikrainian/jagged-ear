@@ -26,7 +26,7 @@ namespace JaggedEar.Module.Screens.Game
         public Scanner(MapSection map)
         {
             _map = map;
-            _points = new PointCycle<IslandLocationController>(() => Categories, In, (a, b) => Lands.Distance(a, b));
+            _points = new PointCycle<IslandLocationController>(() => Categories, In, Lands.Distances);
         }
 
         private static bool Snap
@@ -85,7 +85,7 @@ namespace JaggedEar.Module.Screens.Game
             if (seen == null) return;
             string line = Table.Readouts.Land.Line(Lands.Facts(seen));
             var way = here == null ? null : Lands.Way(here, seen);
-            Speech.Say(way.HasValue && !seen.Equals(here) ? line + ", " + Strings.F("scan.way", Lands.Distance(here, seen), Lands.WayName(way.Value)) : line, interrupt: true);
+            Speech.Say(way.HasValue && !seen.Equals(here) ? line + ", " + Strings.F("scan.way", (int)Lands.Distances(here)(seen), Lands.WayName(way.Value)) : line, interrupt: true);
         }
 
         public void GoToSeen()

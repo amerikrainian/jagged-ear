@@ -15,14 +15,16 @@ namespace JaggedEar.Core.Map
     {
         private readonly Func<IReadOnlyList<string>> _categories;
         private readonly Func<string, IEnumerable<T>> _points;
-        private readonly Func<T, T, double> _distance;
+        private readonly Func<T, Func<T, double>> _distances;
         private T _from, _last, _seen, _seenFrom;
 
-        public PointCycle(Func<IReadOnlyList<string>> categories, Func<string, IEnumerable<T>> points, Func<T, T, double> distance)
+        /// <summary><paramref name="distances"/> gives, for a place to set out from, how far any other is: asked
+        /// once a key, so that one search may serve them all.</summary>
+        public PointCycle(Func<IReadOnlyList<string>> categories, Func<string, IEnumerable<T>> points, Func<T, Func<T, double>> distances)
         {
             _categories = categories;
             _points = points;
-            _distance = distance;
+            _distances = distances;
         }
 
         /// <summary>The category in hand, or null before the first.</summary>
@@ -83,7 +85,7 @@ namespace JaggedEar.Core.Map
 
         private List<T> Points(string category) => _points(category).Distinct().ToList();
 
-        private List<T> Sorted(T origin) => Points(Category).OrderBy(p => origin == null ? 0 : _distance(origin, p)).ToList();
+        private List<T> Sorted(T origin) => origin == null ? Points(Category) : Points(Category).OrderBy(_distances(origin)).ToList();
 
         private static int Mod(int a, int n) => ((a % n) + n) % n;
     }
