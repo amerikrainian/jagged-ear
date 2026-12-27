@@ -35,11 +35,12 @@ namespace JaggedEar.Module.Screens
         private static NavigationBar TheBar
             => V == null ? null : V.NavigationBar != null ? V.NavigationBar : V.gameObject.scene.GetRootGameObjects().Select(r => r.GetComponentInChildren<NavigationBar>()).FirstOrDefault(n => n != null);
 
-        protected static void Bar(GraphBuilder b)
+        /// <param name="stop">False to follow on in the Tab stop already open.</param>
+        protected static void Bar(GraphBuilder b, bool stop = true)
         {
             var bar = TheBar;
             if (bar == null) return;
-            b.BeginStop("bar");
+            if (stop) b.BeginStop("bar");
             if (GameNodes.IsShown(bar.RightButton)) b.AddItem(ControlId.Structural("bar:right"), GameNodes.Button(bar.RightButton, () => bar.RightButtonLabel.Content()));
             b.AddItem(ControlId.Structural("bar:back"), GameNodes.Button(() => Strings.Get("bind.ui.back"), FocusMode.PressBack));
         }
@@ -132,9 +133,9 @@ namespace JaggedEar.Module.Screens
             var view = V;
             b.BeginStop("table");
             StatisticsRows.Build(b, view.StatisticsPanel);
-            b.BeginStop("history");
+            b.BeginStop("bar");
             b.AddItem(ControlId.Structural("stats:history"), GameNodes.Button(view.HistoryButton, () => view.HistoryButtonLabel.Content()));
-            Bar(b);
+            Bar(b, stop: false);
         }
     }
 
