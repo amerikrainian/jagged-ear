@@ -32,6 +32,7 @@ namespace JaggedEar.Module
         // request lands with a release newer than the running build.
         private readonly UpdateChecker _updateCheck = new UpdateChecker();
         private bool _updateAnnounced;
+        private readonly JournalWatch _journal = new JournalWatch();
         public void Load(IModHost host)
         {
             _host = host;
@@ -50,6 +51,8 @@ namespace JaggedEar.Module
             GraphAnnouncer.PositionText = (i, n) => host.Settings.SpeakPositions ? Strings.Position(i, n) : null;
             GraphAnnouncer.ExpandedStateText = Strings.ExpandedState;
             Core.Events.GameEvents.Store = () => host.Settings.Store;
+            Core.Settings.Readout.Store = () => host.Settings.Store;
+            Speech.IconWords = Core.Text.Icons.Words;
             InputBinding.RegisterType("keyboard", KeyboardBinding.Deserialize);
 
             // A per-load UNIQUE id so a reload's Dispose unpatches exactly this load's patches: the host
@@ -114,6 +117,8 @@ namespace JaggedEar.Module
             InputManager.Register("mod.focus", "Toggle navigation", InputCategory.Global, ToggleFocus).AddBinding(new KeyboardBinding(KeyCode.A, ctrl: true, shift: true));
             InputManager.Register("mod.menu", "Mod menu", InputCategory.Global, ModMenuScreen.Toggle).AddBinding(new KeyboardBinding(KeyCode.M, ctrl: true, shift: true));
             InputManager.Register(HelpScreen.ActionKey, "Keys here", InputCategory.Global, HelpScreen.Toggle).AddBinding(new KeyboardBinding(KeyCode.F1));
+
+            Screens.Game.GameKeys.Register();
         }
 
         private static void ToggleFocus()
@@ -128,6 +133,8 @@ namespace JaggedEar.Module
             ScreenManager.Register(new GenericScreen());
             ScreenManager.Register(new MainMenuScreen());
             ScreenManager.Register(new MainMenuPopupScreen());
+            ScreenManager.Register(new Screens.Game.GameScreen());
+            ScreenManager.Register(new Screens.Game.GamePopupScreen());
             ScreenManager.Register(new ModMenuScreen());
             ScreenManager.Register(new HelpScreen());
         }
@@ -142,6 +149,7 @@ namespace JaggedEar.Module
             FocusMode.Tick();
             Safe(TextEdit.Tick, "text edit");
             InputManager.Tick();
+            Safe(_journal.Tick, "journal");
             Safe(Core.Events.GameEvents.Flush, "events");
             ScreenManager.Tick();
             if (!TextEdit.OwnsKeyboard) Navigation.TickTypeahead();
