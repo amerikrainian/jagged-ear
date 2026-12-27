@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Text;
 using JaggedEar.Contracts;
 using JaggedEar.Core;
@@ -219,6 +220,8 @@ namespace JaggedEar.Module
             sb.Append("stack: ");
             foreach (var s in ScreenManager.Stack) sb.Append(s.Key).Append(' ');
             sb.Append('\n');
+            // Asked between a scene's going and the tick that takes its screen away: its nodes have nothing to read.
+            if (ScreenManager.Stack.Any(x => !x.IsActive())) return sb.Append("screen: (closing)\n").ToString();
             var cur = ScreenManager.Current;
             sb.Append("screen: ").Append(cur != null ? cur.Key + " (" + (cur.ScreenName ?? "") + ")" : "(none)").Append('\n');
             var nav = Navigation.Active as GraphNavigator;
