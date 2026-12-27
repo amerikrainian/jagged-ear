@@ -5,6 +5,7 @@ using Handelabra.SpiritIsland.Engine.Controller;
 using Handelabra.SpiritIsland.View;
 using JaggedEar.Core.Strings;
 using HarmonyLib;
+using JaggedEar.Module.Screens.Game;
 using JaggedEar.Module.Table;
 
 namespace JaggedEar.Module.Decisions
@@ -24,14 +25,20 @@ namespace JaggedEar.Module.Decisions
             if (power == null) yield break;
             var choice = Choice.Of(power, Use, State);
             choice.Id = Activation.Identifier;
-            choice.Clear = null;
+            if (power.PowerElementOptionControllers?.Any() == true)
+            {
+                choice.Secondary = () => ThresholdScreen.Open(A, V);
+                choice.SecondaryState = () => ThresholdScreen.Skipping(A, V);
+            }
             yield return choice;
         }
 
         private string State()
         {
             if (A.CannotUsePowerReason.HasValue) return Strings.F("power.unusable", Core.Speech.SpriteName(A.CannotUsePowerReason.Value.ToString()).ToLowerInvariant());
-            return Targets().Any() ? null : Strings.Get("power.no_targets");
+            string without = ThresholdScreen.Skipping(A, V);
+            if (Targets().Any()) return without;
+            return without == null ? Strings.Get("power.no_targets") : Strings.Get("power.no_targets") + ", " + without;
         }
 
         private List<PowerTargetController> Targets()

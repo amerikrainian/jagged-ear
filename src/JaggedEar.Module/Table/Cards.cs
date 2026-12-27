@@ -68,6 +68,14 @@ namespace JaggedEar.Module.Table
 
         /// <summary>One elemental threshold: "2 sun, 1 water: Push 1 dahan", "met" ahead when it is.</summary>
         public static string Threshold(PowerController power, PowerElementOptionController option)
+            => Met(power, option) ? Strings.F("power.met", Rule(power, option)) : Rule(power, option);
+
+        /// <summary>A threshold, whether met or not.</summary>
+        public static string Rule(PowerController power, PowerElementOptionController option)
+            => Costs(option) + ": " + Join(power.GetDynamicElementOptionBody(option) ?? option.Body);
+
+        /// <summary>What a threshold takes: "2 sun, 1 water".</summary>
+        public static string Costs(PowerElementOptionController option)
         {
             var costs = new List<string>();
             string elements = Elements(option.CostElements);
@@ -76,9 +84,7 @@ namespace JaggedEar.Module.Table
             if (option.CostBeast > 0) costs.Add(Pieces.Counted(option.CostBeast, "beast"));
             if (option.CostDestroyedPresence > 0) costs.Add(Strings.F("cost.destroyed_presence", option.CostDestroyedPresence));
             if (option.CostPowerCards > 0) costs.Add(Strings.F("cost.cards", option.CostPowerCards));
-            string body = Join(power.GetDynamicElementOptionBody(option) ?? option.Body);
-            string line = string.Join(", ", costs) + ": " + body;
-            return Met(power, option) ? Strings.F("power.met", line) : line;
+            return string.Join(", ", costs);
         }
 
         public static bool Met(PowerController power, PowerElementOptionController option)

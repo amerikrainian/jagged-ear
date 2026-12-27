@@ -75,13 +75,27 @@ namespace JaggedEar.Module.Screens.Game
         {
             Func<Choice> choice = () => Open.All().Where(d => !(d is ContinueDecision)).SelectMany(d => d.Choices())
                 .FirstOrDefault(c => !c.Unavailable && (c.Subject == thing || (thing is PowerCardController card && c.Subject == card.PowerController)));
-            var vt = Nodes.Of(thing, () => choice() != null ? Strings.Get("cards.usable") : null);
+            var vt = Nodes.Of(thing, () =>
+            {
+                var c = choice();
+                if (c == null) return null;
+                string set = c.SecondaryState?.Invoke();
+                return set == null ? Strings.Get("cards.usable") : Strings.Get("cards.usable") + ", " + set;
+            });
             vt.OnActivate = () =>
             {
                 var c = choice();
                 if (c != null) c.Take();
                 else Core.Speech.Say(Strings.Get("cards.not_now"), interrupt: true);
             };
+            var power = thing as PowerController ?? (thing as PowerCardController)?.PowerController;
+            if (power?.PowerElementOptionControllers?.Any() == true)
+                vt.OnSecondary = () =>
+                {
+                    var c = choice();
+                    if (c?.Secondary != null) c.Secondary();
+                    else Core.Speech.Say(Strings.Get(c == null ? "cards.not_now" : "power.no_skip"), interrupt: true);
+                };
             return vt;
         }
     }

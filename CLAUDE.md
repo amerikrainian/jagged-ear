@@ -69,6 +69,8 @@ All have their own: main menu and popups, new game (with joining boards), the ga
 tutorial, end of game, Options, How to Play, Card Library, Statistics, Credits, mod menu and its settings.
 `GenericScreen` is left for what a later version adds. The tutorial's mouse talk is reworded by the rules in
 `Core/Text/TutorialText`; its "open the discard pile / fear deck" steps are met by reading those lines.
+How to Play's is reworded by those in `Core/Text/RulebookMouse`, line by line, after `RulebookText`.
+Backspace on a power opens its thresholds (`ThresholdScreen`), to skip any for that use.
 Dev games can unlock achievements even with reduced difficulty: do not stage a win.
 Untested live for want of the expansions: events, tokens, aspects, archipelago joins, two adversaries,
 Second Wave, `ChooseElements`, `ChoosePieceTypes`, `SetAdjacency`, `AddNewBoard`, element spending.

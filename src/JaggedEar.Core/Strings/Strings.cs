@@ -333,6 +333,14 @@ namespace JaggedEar.Core.Strings
             D("power.met", "met, {0}"),
             D("power.thresholds_met", "{0} of {1} thresholds met"),
             D("power.no_targets", "no targets"),
+            D("power.thresholds", "thresholds of {0}"),
+            D("power.used", "used"),
+            D("power.skipped", "skipped"),
+            // {0} = the elements of the thresholds a power is to be used without.
+            D("power.skipping", "skipping {0}"),
+            // {0} = used or skipped, {1} = the thresholds that changed with it.
+            D("power.with_it", "{0}, and with it {1}"),
+            D("power.no_skip", "no threshold to skip"),
             // {0} = the game's reason, as a word or two.
             D("power.unusable", "cannot be used, {0}"),
             D("power.where", "target for {0}"),
@@ -471,7 +479,6 @@ namespace JaggedEar.Core.Strings
             D("damage.at_least", "{0}, at least {1}"),
             D("damage.health", "{0} health"),
             D("damage.on", "{0} damage"),
-            D("damage.destroys", "{0} damage, destroys {1}"),
             D("board.name", "board {0}"),
             // {0} = the board, {1} = the side's number.
             D("board.side", "{0} side {1}"),

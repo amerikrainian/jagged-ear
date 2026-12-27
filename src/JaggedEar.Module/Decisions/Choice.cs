@@ -31,6 +31,10 @@ namespace JaggedEar.Module.Decisions
         public Action Take;
         public Action<int, bool> Adjust;
         public Action Clear;
+        /// <summary>What else can be opened from it, or null: a power's thresholds.</summary>
+        public Action Secondary;
+        /// <summary>What was set there, or null.</summary>
+        public Func<string> SecondaryState;
         /// <summary>What it shares with its neighbours in the list to stand beside them, Left and Right going
         /// between, or null for a line of its own.</summary>
         public string Row;
@@ -64,7 +68,7 @@ namespace JaggedEar.Module.Decisions
             vt.OnActivate = Take == null ? (Action)null : () => { if (Enabled == null || Enabled()) Take(); };
             if (Unavailable) vt.OnActivate = () => Core.Speech.Say(Core.Strings.Strings.Get("growth.unusable"), interrupt: true);
             vt.OnAdjust = Adjust;
-            vt.OnSecondary = Clear == null ? Clear : () => { Clear(); Core.Speech.Say(vt.StateText?.Invoke(), interrupt: true); };
+            vt.OnSecondary = Clear == null ? Secondary : () => { Clear(); Core.Speech.Say(vt.StateText?.Invoke(), interrupt: true); };
             vt.StateText = Unavailable || State == null || (Adjust == null && !Toggles) ? null : Adjust == null ? State : () => { string now = State(); return string.IsNullOrEmpty(now) ? Core.Strings.Strings.Get("choice.none") : now; };
             return vt;
         }

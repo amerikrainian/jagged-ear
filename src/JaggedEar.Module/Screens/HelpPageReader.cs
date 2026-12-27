@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using JaggedEar.Core.Input;
 using JaggedEar.Core.Strings;
 using JaggedEar.Core.Text;
 using JaggedEar.Module.UI;
@@ -87,8 +88,12 @@ namespace JaggedEar.Module.Screens
                 string lead = Above(text.transform, page, n => n == "Planning Indicator Chart") != null && Strings.Has(marker) ? Strings.Get(marker) + ": " : "";
                 foreach (string line in RulebookText.Lines(text.text)) if (HasLetters(line)) items.Add(new HelpItem { Line = lead + line });
             }
-            return items;
+            return items.Select(Worded).Where(i => i.Table != null || HasLetters(i.Line)).ToList();
         }
+
+        // The page's mouse instructions as keys and choices.
+        private static HelpItem Worded(HelpItem item)
+            => item.Table != null ? item : new HelpItem { Line = RulebookMouse.Words(item.Line, key => InputManager.Find(key)?.BindingsDisplay ?? key) };
 
         // An example card: its title, then its parts in the order the game builds them, the adversary's
         // levels as a table.
