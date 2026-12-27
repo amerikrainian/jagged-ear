@@ -1,0 +1,21 @@
+# The decompiled game reference (game/decompiled, game/version.json): regenerated locally with
+# `uv run --no-project python tools/python/dump_game.py`, never committed. Anchored: an unanchored
+# "game/" would also swallow a src/.../Game/ folder (git on Windows matches case-insensitively).
+/game/
+
+# Build output
+bin/
+obj/
+*.user
+.vs/
+
+# Machine-specific build overrides
+Directory.Build.local.props
+
+# Release artifacts and the installer's cargo output
+releases/
+installer/target/
+
+# The rendered manual (mdbook build docs_src)
+docs_src/book/
+__pycache__/
