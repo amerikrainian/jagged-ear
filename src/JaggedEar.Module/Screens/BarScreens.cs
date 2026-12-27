@@ -139,7 +139,8 @@ namespace JaggedEar.Module.Screens
         }
     }
 
-    /// <summary>How to Play: the sections, the page, then on and back through the pages.</summary>
+    /// <summary>How to Play: one Tab stop, the sections side by side over the page, under it the ways on, back
+    /// through the pages and out.</summary>
     internal sealed class HowToPlayScreen : BarScreen<HelpViewController>
     {
         private object _page;
@@ -152,12 +153,9 @@ namespace JaggedEar.Module.Screens
             var view = V;
             if (view._currentPage == null || view.ScrollView.content == null) return;
             string id = view._currentPage.Section.Identifier + ":" + view._currentPage.Identifier;
-            b.BeginStop("page").PushContext(view.PageNumberLabel.Content(), positions: false);
-            Paragraphs(b, "page:" + id, WidgetWalk.Texts(view.ScrollView.content).SelectMany(t => (t.text ?? "").Split('\n')).Where(t => !string.IsNullOrWhiteSpace(Regex.Replace(t, "<[^>]*>", ""))));
-            b.AddItem(ControlId.Structural("page:next"), GameNodes.Button(() => Strings.Get("help_page.next"), view.ShowNextPage));
-            b.AddItem(ControlId.Structural("page:previous"), GameNodes.Button(() => Strings.Get("help_page.previous"), view.ShowPreviousPage));
-            b.PopContext();
-            b.BeginStop("sections").PushContext(Strings.Get("help_page.sections"));
+            b.BeginStop("page").PushContext(Strings.Get("help_page.sections"));
+            // Coming up from the page, to the section it is of.
+            b.StartRow(entry: () => view._buttons.Keys.ToList().IndexOf(view._currentPage.Section), edges: true);
             foreach (var pair in view._buttons)
             {
                 var section = pair.Key;
@@ -165,8 +163,13 @@ namespace JaggedEar.Module.Screens
                 vt.Announcements = vt.Announcements.Concat(new[] { GameNodes.SelectedPart(() => V?._currentPage?.Section == section) }).ToList();
                 b.AddItem(ControlId.Structural("section:" + section.Identifier), vt);
             }
+            b.EndRow().PopContext();
+            b.PushContext(view.PageNumberLabel.text, positions: false); // as set: what is drawn is a frame behind
+            Paragraphs(b, "page:" + id, WidgetWalk.Texts(view.ScrollView.content).SelectMany(t => (t.text ?? "").Split('\n')).Where(t => !string.IsNullOrWhiteSpace(Regex.Replace(t, "<[^>]*>", ""))));
+            b.AddItem(ControlId.Structural("page:next"), GameNodes.Button(() => Strings.Get("help_page.next"), view.ShowNextPage));
+            b.AddItem(ControlId.Structural("page:previous"), GameNodes.Button(() => Strings.Get("help_page.previous"), view.ShowPreviousPage));
             b.PopContext();
-            Bar(b);
+            Bar(b, stop: false);
         }
 
         // A page turned is read from its top.
