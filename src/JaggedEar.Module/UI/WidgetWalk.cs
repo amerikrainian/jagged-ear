@@ -54,6 +54,10 @@ namespace JaggedEar.Module.UI
             return InOrder(found);
         }
 
+        /// <summary>Every text of a page that scrolls, on the screen or not, in reading order.</summary>
+        public static List<TMP_Text> Texts(Transform page)
+            => InOrder(page.GetComponentsInChildren<TMP_Text>().Where(t => !string.IsNullOrWhiteSpace(t.Content())).Cast<Component>().ToList()).Cast<TMP_Text>().ToList();
+
         private static List<Component> InOrder(List<Component> found)
         {
             float scale = Mathf.Max(1f, UnityEngine.Screen.height / 1080f);

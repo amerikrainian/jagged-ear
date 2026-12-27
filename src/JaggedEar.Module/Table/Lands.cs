@@ -140,14 +140,14 @@ namespace JaggedEar.Module.Table
             var a = Spot(from);
             var b = Spot(to);
             if (a == null || b == null) return null;
-            var camera = Live.View.IslandView.Camera.transform;
+            var camera = Live.Island.Camera.transform;
             var way = b.Value - a.Value;
             return Compass.Point(Vector3.Dot(way, camera.right), Vector3.Dot(way, camera.up));
         }
 
         private static Vector3? Spot(IslandLocationController land)
         {
-            var view = Live.View.IslandView.FindLandViewOnIsland(land);
+            var view = Live.Island.FindLandViewOnIsland(land);
             return view == null ? (Vector3?)null : view.transform.TransformPoint(view.GetCenterLocalPosition());
         }
 

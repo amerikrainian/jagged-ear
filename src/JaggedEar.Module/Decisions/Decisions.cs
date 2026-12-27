@@ -76,7 +76,15 @@ namespace JaggedEar.Module.Decisions
             // What can be taken back is no question by itself: alone, it is on its way out with the phase.
             if (all.All(d => d.Rank >= 5)) all.Clear();
             // While something must be settled first, the rest only waits.
-            return all.Any(d => d.IsExclusive) ? all.Where(d => d.IsExclusive).ToList() : all.OrderBy(d => d.Rank).ToList();
+            return all.Any(d => d.IsExclusive) ? all.Where(d => d.IsExclusive).ToList() : InOrder(all);
+        }
+
+        // Questions first, then what each spirit may do, spirit by spirit, then the way on, then what can
+        // be taken back.
+        private static List<Decision> InOrder(List<Decision> all)
+        {
+            var seats = Live.Spirits.ToList();
+            return all.OrderBy(d => d.Rank == 0 ? 0 : d.Rank < 4 ? 1 : d.Rank).ThenBy(d => d.Owner == null ? -1 : seats.IndexOf(d.Owner)).ThenBy(d => d.Rank).ToList();
         }
 
         /// <summary>The game's way on, when it offers one.</summary>

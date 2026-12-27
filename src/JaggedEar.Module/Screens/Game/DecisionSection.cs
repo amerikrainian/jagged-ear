@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Handelabra.SpiritIsland.Engine.Controller;
 using System.Linq;
 using JaggedEar.Core.Graph;
 using JaggedEar.Core.Screens;
@@ -27,7 +28,7 @@ namespace JaggedEar.Module.Screens.Game
             b.BeginStop(Stop);
             if (open.Count > 0) b.PushContext(Strings.Get("game.decision"), positions: false);
             bool any = false;
-            foreach (var asked in open.GroupBy(d => d.Prompt ?? ""))
+            foreach (var asked in open.GroupBy(d => d.Asks ?? ""))
             {
                 b.SetRegion(asked.Key);
                 if (asked.Key.Length > 0) b.PushContext(asked.Key);
@@ -69,15 +70,41 @@ namespace JaggedEar.Module.Screens.Game
         {
             var open = Open.All();
             Rise(open.FirstOrDefault());
+            Follow(open);
             var first = open.FirstOrDefault(d => d.Rank == 0);
             if (first?.Key == _settling) return;
             _settling = first?.Key;
             if (first == null) return;
             // On the island, what is answered by a land is answered there: say it and leave the cursor.
             var choice = first.Choices().FirstOrDefault();
-            if (MapSection.Focused && choice?.Land != null) { Core.Speech.Say(first.Prompt); return; }
+            if (MapSection.Focused && choice?.Land != null) { Core.Speech.Say(first.Asks); return; }
             if (choice != null) Navigation.FocusNode(Id(first, choice));
             else Navigation.FocusStop(Stop);
+        }
+
+        // With several spirits, the choice just made leads on to that spirit's next (the growth group's
+        // options), not to whatever stood below it in the list, another's.
+        private SpiritController _seat;
+        private string _at;
+        private float _since;
+
+        private void Follow(List<Decision> open)
+        {
+            string at = Navigation.FocusedNode?.Id.StructuralKey?.ToString() ?? "";
+            var here = open.FirstOrDefault(d => at.StartsWith("choice:" + d.Key + ":"));
+            if (here != null && (here.Owner == _seat || _at == null))
+            {
+                _seat = here.Owner;
+                _at = here.Key;
+                _since = UnityEngine.Time.unscaledTime;
+                return;
+            }
+            if (_at == null || !Equals(Navigation.FocusedStopKey, Stop)) { _at = null; return; }
+            // The player walking on to another spirit's choices, theirs still open, is no loss of place.
+            bool gone = !open.Any(d => d.Key == _at);
+            var next = gone && _seat != null ? open.FirstOrDefault(d => d.Owner == _seat && d.Rank < 4) : null;
+            if (next != null && next.Choices().Any()) Navigation.FocusNode(Top(next));
+            if (!gone || next != null || UnityEngine.Time.unscaledTime - _since > 1.5f) _at = null;
         }
 
         // Play has moved on (cards to play after growth) while the focus was left on what can be taken
@@ -125,6 +152,7 @@ namespace JaggedEar.Module.Screens.Game
         public override void OnPop()
         {
             _settling = null;
+            _first = _at = null;
             Aim.Drop();
         }
     }

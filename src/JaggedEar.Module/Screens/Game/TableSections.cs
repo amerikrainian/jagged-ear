@@ -176,6 +176,11 @@ namespace JaggedEar.Module.Screens.Game
             foreach (var adversary in gc.AdversaryControllers ?? Enumerable.Empty<AdversaryController>()) Card(b, "adversary", adversary, () => Strings.F("adversary.at", adversary.Level ?? 0));
             if (gc.ScenarioController != null) Card(b, "scenario", gc.ScenarioController);
             Row(b, "discard", () => Strings.F("invaders.discard", string.Join(", ", gc.DiscardSlot.CardControllers.Select(Cards.Title))), null, gc.DiscardSlot.CardControllers.Any());
+            b.SetRegion("decks");
+            Pile(b, "minor", gc.MinorPowerDeck, gc.MinorPowerDiscard);
+            Pile(b, "major", gc.MajorPowerDeck, gc.MajorPowerDiscard);
+            if (gc.FearDiscard != null) Pile(b, "fear", null, gc.FearDiscard);
+            if (gc.IsUsingEvents) Pile(b, "event", gc.EventDeck, gc.EventDiscard);
             foreach (var effect in gc.StatusEffectControllers.Where(e => !e.SuppressDisplayText && !string.IsNullOrEmpty(e.DisplayText) && (e.IslandLocations == null || !e.IslandLocations.Any())))
             {
                 var e = effect;
@@ -187,6 +192,14 @@ namespace JaggedEar.Module.Screens.Game
         private static void Slot(GraphBuilder b, LocationController slot)
         {
             Row(b, slot.Identifier, () => Invaders.Slot(slot), () => slot.CardControllers.Select(Cards.Body));
+        }
+
+        // A deck by its count, its discards by name, each to read.
+        private static void Pile(GraphBuilder b, string key, LocationController deck, LocationController discard)
+        {
+            var cards = discard.CardControllers.ToList();
+            Row(b, "pile:" + key, () => (deck != null ? Strings.F("deck." + key, deck.NumberOfCards) + ", " : "") + Strings.F("deck." + key + ".discard", cards.Count), null, deck != null || cards.Count > 0);
+            foreach (var card in cards) Card(b, "discard:" + key, card);
         }
 
         private static void Row(GraphBuilder b, string id, Func<string> text, Func<IEnumerable<string>> details, bool shown = true)

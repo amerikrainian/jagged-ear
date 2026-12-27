@@ -582,6 +582,42 @@ namespace JaggedEar.Core.Strings
             D("sheet.strengths", "out of 100: offense {0}, control {1}, fear {2}, defense {3}, utility {4}"),
             D("sheet.play_style", "Play style: {0}"),
             D("sheet.setup", "Setup: {0}"),
+            // The menu's other screens.
+            D("screen.how_to_play", "How to Play"),
+            D("screen.card_library", "Card Library"),
+            D("screen.credits", "Credits"),
+            D("screen.options", "Options"),
+            D("help_page.next", "Next page"),
+            D("help_page.previous", "Previous page"),
+            D("help_page.sections", "Sections"),
+            D("library.sections", "Sections"),
+            D("stats.loading", "Loading"),
+            D("options.sound", "Sound"),
+            D("options.game", "Game"),
+            D("options.animation", "Animation"),
+            D("options.display", "Display"),
+            D("options.experience", "Experience Level"),
+            D("options.board_style", "Board Style"),
+            D("options.playmat", "Playmat"),
+            D("options.default", "Default"),
+            // {0} = an option, {1} = its value.
+            D("options.pair", "{0}, {1}"),
+            // {0}, {1} = what the two ends of a slider mean.
+            D("options.ends", "{0} to {1}"),
+            D("sheet.aspect", "Aspect: {0}"),
+            D("end.victory", "Victory"),
+            D("end.defeat", "Defeat"),
+            D("end.score", "score {0}, difficulty {1}, turn {2}"),
+            D("end.statistics", "Statistics"),
+
+            // The decks and their discards. {0} = how many cards.
+            D("deck.minor", "minor powers: {0} in the deck"),
+            D("deck.minor.discard", "{0} minor powers discarded"),
+            D("deck.major", "major powers: {0} in the deck"),
+            D("deck.major.discard", "{0} major powers discarded"),
+            D("deck.fear.discard", "{0} fear cards discarded"),
+            D("deck.event", "events: {0} in the deck"),
+            D("deck.event.discard", "{0} events discarded"),
         };
 
         private static readonly Dictionary<string, string> _defaults = BuildDefaults();

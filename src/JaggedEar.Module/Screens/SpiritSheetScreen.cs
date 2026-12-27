@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Handelabra.SpiritIsland.Engine.Controller;
+using Handelabra.SpiritIsland.View;
 using JaggedEar.Core.Graph;
 using JaggedEar.Core.Screens;
 using JaggedEar.Core.Strings;
@@ -20,6 +21,16 @@ namespace JaggedEar.Module.Screens
 
         public static void Open(SpiritController spirit) => ScreenManager.Current?.PushChild(new SpiritSheetScreen(spirit));
 
+        /// <summary>A spirit as it comes out of the box, of no game.</summary>
+        public static SpiritController Make(string spirit, string aspect)
+        {
+            var aspects = new Dictionary<string, string>();
+            if (aspect != null) aspects[spirit] = aspect;
+            var progression = GameConstants.AvailableProgressionSpirits.Contains(spirit) ? new[] { spirit } : null;
+            return new GameController(new Handelabra.SpiritIsland.Engine.Model.Game(GameConstants.AvailableBalancedBoards.Take(1), null, new[] { spirit }, null, progression, null, null, null, null, null, null, null,
+                null, null, null, null, useTokens: false, useEvents: false, null, isGameMultiplayer: false, null, aspects)).SpiritControllers.First();
+        }
+
         public override string Key => "spirit_sheet";
         public override bool IsActive() => false; // only ever a child
         public override string ScreenName => _spirit.TitleWithAspect;
@@ -33,10 +44,17 @@ namespace JaggedEar.Module.Screens
                 string text = line;
                 b.AddItem(ControlId.Structural("about:" + i++), GameNodes.Text(() => text));
             }
+            foreach (string aspect in _spirit.AspectController != null ? Enumerable.Empty<string>() : DLCHelper.GetAllPlayableAspectsForSpirit(_spirit.Identifier))
+            {
+                string a = aspect;
+                string title = _spirit.Spirit.SpiritDefinition.AspectDefinitions.FirstOrDefault(d => d.Identifier == a)?.Title ?? a;
+                b.AddItem(ControlId.Structural("aspect:" + a), GameNodes.Button(() => Strings.F("sheet.aspect", title), () => PushChild(new SpiritSheetScreen(Make(_spirit.Identifier, a)))));
+            }
             b.PopContext();
             SpiritSection.Sheet(b, _spirit, live: false);
             b.BeginStop(CardsSection.Stop).PushContext(Strings.Get("game.cards"), positions: false);
             CardsSection.Pile(b, "cards.hand", _spirit.Hand, live: false);
+            if (_spirit.IsCurrentlyUsingPowerProgression) CardsSection.Pile(b, "cards.progression", _spirit.PowerProgressionDeck, live: false);
             b.PopContext();
         }
 

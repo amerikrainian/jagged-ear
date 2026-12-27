@@ -40,6 +40,20 @@ namespace JaggedEar.Module.Decisions
         /// they may do in their own time, then the way on (4), then what they may take back (5).</summary>
         public virtual int Rank => 0;
 
+        /// <summary>The spirit it falls to, when it is one spirit's and there are several.</summary>
+        public SpiritController Owner
+        {
+            get
+            {
+                if (Interop.Live.Spirits.Count() < 2) return null;
+                var makers = Activation.DecisionMakers?.ToList();
+                return makers != null && makers.Count == 1 ? makers[0] : null;
+            }
+        }
+
+        /// <summary>The prompt with whose it is, when that needs saying.</summary>
+        public string Asks => Owner != null && !string.IsNullOrEmpty(Prompt) ? Owner.ShortTitle + ": " + Prompt : Prompt;
+
         /// <summary>What is asked, in the game's words less the mouse.</summary>
         public virtual string Prompt => Prompts.Short(View.GetHintText(Activation)) ?? Prompts.Short(Activation.Title);
 

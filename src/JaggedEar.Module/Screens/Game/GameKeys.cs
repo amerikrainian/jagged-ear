@@ -83,7 +83,7 @@ namespace JaggedEar.Module.Screens.Game
 
         private static string Asked()
         {
-            var prompts = Open.All().Where(d => d.Choices().Any()).Select(d => d.Prompt).Where(p => !string.IsNullOrEmpty(p)).Distinct().ToList();
+            var prompts = Open.All().Where(d => d.Choices().Any()).Select(d => d.Asks).Where(p => !string.IsNullOrEmpty(p)).Distinct().ToList();
             return prompts.Count > 0 ? string.Join(". ", prompts) : Live.Gc.StateController.Title;
         }
 

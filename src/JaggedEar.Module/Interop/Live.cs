@@ -10,7 +10,10 @@ namespace JaggedEar.Module.Interop
     {
         public static GameViewController View => Views.Get<GameViewController>();
 
-        public static GameController Gc => View?.GetGameController();
+        /// <summary>The rules of the game under way, or of the one just finished while its result is up.</summary>
+        public static GameController Gc => View?.GetGameController() ?? Views.Get<EndGameViewController>()?._gameController;
+
+        public static IslandView Island => View?.IslandView ?? Views.Get<EndGameViewController>()?.IslandView;
 
         /// <summary>Whether a game is on the table and shown (not loading, not reloading for an undo).</summary>
         public static bool Running

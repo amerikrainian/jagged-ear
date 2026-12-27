@@ -49,7 +49,7 @@ uv run --no-project python tools/python/dev.py launch|reload|nav|input|speech|lo
 ```
 The dev server is on 127.0.0.1:8779, Debug builds only. `/eval` is Mono.CSharp (third_party/monocsharp):
 C# 7.2, private members readable. Read a handler before pressing it through the driver: never Quit, a
-purchase, a link, or anything that writes the player's save or statistics.
+purchase or a link. Test games may write statistics (user: fine), not a leftover save.
 
 ## 5. Rules
 - All speech through `Speech.Say`; every mod-authored word in `Core/Strings/Strings.cs`.

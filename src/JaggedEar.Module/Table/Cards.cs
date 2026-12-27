@@ -133,6 +133,13 @@ namespace JaggedEar.Module.Table
             new Fact("effect", () => Body(card)) { OwnLine = true },
         };
 
+        /// <summary>An adversary with every level it has, not only those a game has in force.</summary>
+        public static List<Fact> Every(AdversaryController card) => new List<Fact>
+        {
+            new Fact("name", () => Title(card)),
+            new Fact("effect", () => Adversary(card, all: true)) { OwnLine = true },
+        };
+
         public static string Title(CardController card)
         {
             switch (card)

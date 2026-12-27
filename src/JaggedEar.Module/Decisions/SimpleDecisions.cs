@@ -155,6 +155,8 @@ namespace JaggedEar.Module.Decisions
     /// <summary>One of several: the growth groups open to a spirit, or those it may unlock.</summary>
     internal sealed class GrowthGroupDecision : Decision
     {
+        public override int Rank => 1;
+
         // The game keeps the chosen group's selection open while its options are used.
         public override bool IsSettled => !Choices().Any();
         public override string Prompt => base.Prompt ?? Strings.Get("growth.choose");
