@@ -15,6 +15,13 @@ using JaggedEar.Module.Table;
 
 namespace JaggedEar.Module.Screens.Game
 {
+    /// <summary>A screen with the island on it, which the map's keys act on.</summary>
+    internal interface IMapScreen
+    {
+        MapSection Map { get; }
+        Scanner Scanner { get; }
+    }
+
     /// <summary>
     /// The island, one Tab stop: the land in focus is the cursor. Q W E A D Z X C step to the neighbour
     /// lying that way as drawn (the arrows the four main ways), a list opening where several do; Backspace
@@ -26,10 +33,17 @@ namespace JaggedEar.Module.Screens.Game
         public const string Stop = "map";
 
         private readonly List<string> _trail = new List<string>();
+        private readonly Func<List<IslandLocationController>> _lands;
+
+        /// <summary>The island of the game under way, or the lands given.</summary>
+        public MapSection(Func<List<IslandLocationController>> lands = null) => _lands = lands;
+
+        /// <summary>The lands there are to go over.</summary>
+        public List<IslandLocationController> All() => _lands == null ? Lands.All() : _lands();
 
         public static bool Focused => Equals(Navigation.FocusedStopKey, Stop);
 
-        private static ControlId Id(IslandLocationController land) => ControlId.Structural("map:" + land.Identifier);
+        public static ControlId Id(IslandLocationController land) => ControlId.Structural("map:" + land.Identifier);
 
         /// <summary>The land under the cursor, or null off the map.</summary>
         public static IslandLocationController Here
@@ -38,11 +52,11 @@ namespace JaggedEar.Module.Screens.Game
         public override void Build(GraphBuilder b)
         {
             b.BeginStop(Stop).PushContext(Strings.Get("game.map"), positions: false);
-            foreach (var land in Lands.All())
+            foreach (var land in All())
             {
                 var l = land;
-                var vt = Nodes.Of(l, () => Mark(l));
-                vt.OnActivate = () => Act(l);
+                var vt = _lands == null ? Nodes.Of(l, () => Mark(l)) : Nodes.Of(l);
+                if (_lands == null) vt.OnActivate = () => Act(l);
                 b.AddNode(Id(l), vt);
             }
             b.PopContext();
@@ -88,7 +102,7 @@ namespace JaggedEar.Module.Screens.Game
 
         private void Edge(bool first)
         {
-            var all = Lands.All();
+            var all = All();
             if (all.Count > 0) Go(first ? all.First() : all.Last());
         }
 
@@ -96,7 +110,7 @@ namespace JaggedEar.Module.Screens.Game
         public void Number(int number)
         {
             var board = (Here as LandController)?.NativeOwnerBoard;
-            var land = Lands.All().OfType<LandController>().FirstOrDefault(l => l.NativeLandNumber == number && (board == null || l.NativeOwnerBoard == board));
+            var land = All().OfType<LandController>().FirstOrDefault(l => l.NativeLandNumber == number && (board == null || l.NativeOwnerBoard == board));
             if (land != null) Go(land);
         }
 
@@ -104,10 +118,10 @@ namespace JaggedEar.Module.Screens.Game
         public void Board(int step)
         {
             if (!(Here is LandController here)) return;
-            var boards = Lands.All().OfType<LandController>().Select(l => l.NativeOwnerBoard).Distinct().ToList();
+            var boards = All().OfType<LandController>().Select(l => l.NativeOwnerBoard).Distinct().ToList();
             if (boards.Count < 2) return;
             var next = boards[(boards.IndexOf(here.NativeOwnerBoard) + step + boards.Count) % boards.Count];
-            var land = Lands.All().OfType<LandController>().FirstOrDefault(l => l.NativeOwnerBoard == next && l.NativeLandNumber == here.NativeLandNumber);
+            var land = All().OfType<LandController>().FirstOrDefault(l => l.NativeOwnerBoard == next && l.NativeLandNumber == here.NativeLandNumber);
             if (land != null) Go(land);
         }
 
@@ -129,7 +143,7 @@ namespace JaggedEar.Module.Screens.Game
             {
                 string id = _trail[_trail.Count - 1];
                 _trail.RemoveAt(_trail.Count - 1);
-                var land = Lands.All().FirstOrDefault(l => l.Identifier == id);
+                var land = All().FirstOrDefault(l => l.Identifier == id);
                 if (land == null) continue; // gone from the island since
                 Land(land);
                 return;
@@ -145,7 +159,7 @@ namespace JaggedEar.Module.Screens.Game
         public void Marker()
         {
             var here = Here;
-            if (here == null) return;
+            if (here == null || _lands != null) return;
             var options = new List<ChoiceOption> { new ChoiceOption(Strings.Get("marker.none"), () => Set(here, null)) };
             foreach (LandIndicator kind in Enum.GetValues(typeof(LandIndicator)))
             {

@@ -35,9 +35,9 @@ namespace JaggedEar.Module.Screens.Game
             set => ModuleMain.Host.Settings.Store.SetBool("map.snap", value);
         }
 
-        private static IEnumerable<IslandLocationController> In(string category)
+        private IEnumerable<IslandLocationController> In(string category)
         {
-            var lands = Lands.All();
+            var lands = _map.All();
             switch (category)
             {
                 case "targets": return lands.Where(l => Open.In(l).Count > 0);
@@ -63,7 +63,7 @@ namespace JaggedEar.Module.Screens.Game
 
         // Soonest first: this turn's while it is still to come, else the next one's.
         private static bool Coming(IslandLocationController land, InvaderActionType action)
-            => land is LandController l && l.GameController.WillInvaderActionOccurThisTurnOrNext(action, l, out _) == NextOccurrence.ThisTurn;
+            => land is LandController l && l.GameController.StateController != null && l.GameController.WillInvaderActionOccurThisTurnOrNext(action, l, out _) == NextOccurrence.ThisTurn;
 
         public void Category(int step)
         {

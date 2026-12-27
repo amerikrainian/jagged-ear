@@ -25,7 +25,7 @@ namespace JaggedEar.Core.Text
             "^Drag an available spirit to the island to replace one", "Choose a board, then {text:setup.change_spirit}, to replace its Spirit",
             "^Drag a board on the island to rearrange it", "Choose a board, then {text:setup.move}, to rearrange it",
             "^Click the rotate button on a board to rotate it", "Choose a board, then {text:setup.rotate}, to rotate it",
-            "^Right click on a board to view it in full", "Go to a board to hear it in full: " + Review,
+            "^Right click on a board to view it in full", "Press {key:ui.secondary} on a board to go over its lands as over the island in a game",
             "^Click the button at (?:the )?bottom left to (?:switch|toggle) between", "Choose the map button after the boards to switch between",
             "Right click Spirits and boards for more info\\., Drag Spirits to Island boards to replace them\\., ", "",
             "information about Spirits by right clicking on them", "information about Spirits by choosing their board, then {text:setup.read_spirit}",
@@ -33,7 +33,7 @@ namespace JaggedEar.Core.Text
                 "is read with the Spirit. To enable or disable Power Progression for a Spirit, choose their board, then {text:setup.progression_use} or {text:setup.progression_stop}",
             "right click on them and click the button at the top left of the screen", "choose their board, then {text:setup.aspect}",
             "by clicking the button below it on the New Game screen, or by clicking on the small Adversary panel then on the desired level directly", "with {text:setup.level}, after it on the New Game screen",
-            "right click a board on the New Game screen to view it in full", "go to a board on the New Game screen to hear it in full",
+            "right click a board on the New Game screen to view it in full", "press {key:ui.secondary} on a board on the New Game screen to go over its lands",
             // The table.
             "^To move around the board: .*$", "To move around the board: {key:map.nw} {key:map.n} {key:map.ne} {key:map.w} {key:map.e} {key:map.sw} {key:map.s} {key:map.se} go to the neighbouring land lying that way, {key:map.around} names the neighbouring lands, and {key:jump.map} comes to the board from anywhere.",
             "^To zoom in and out: .*$", "",

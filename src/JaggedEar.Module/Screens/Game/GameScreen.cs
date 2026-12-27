@@ -11,13 +11,13 @@ namespace JaggedEar.Module.Screens.Game
 {
     /// <summary>The game: what is asked, the island, the spirit's cards and panel, the invaders. Letters
     /// step on the island and search everywhere else.</summary>
-    internal sealed class GameScreen : CompositeScreen
+    internal sealed class GameScreen : CompositeScreen, IMapScreen
     {
         public static GameScreen Instance { get; private set; }
 
-        public readonly MapSection Map;
+        public MapSection Map { get; }
         private readonly DecisionSection _decision;
-        public readonly Scanner Scanner;
+        public Scanner Scanner { get; }
 
         public GameScreen()
         {

@@ -8,7 +8,7 @@ namespace JaggedEar.Tests
         [Theory]
         [InlineData("In the rare case you wish to do so, right click on the Power and click a threshold to temporarily disable it (for one power usage only).",
             "In the rare case you wish to do so, press [ui.secondary] on the Power and choose a threshold to temporarily disable it (for one power usage only).")]
-        [InlineData("Right click on a board to view it in full", "Go to a board to hear it in full: [buffer.line.next] and [buffer.line.prev] go through it line by line")]
+        [InlineData("Right click on a board to view it in full", "Press [ui.secondary] on a board to go over its lands as over the island in a game")]
         [InlineData("Drag a board from the left side to the island to add it (along with a random Spirit)", "Choose Add a board to add one (along with a random Spirit)")]
         [InlineData("Click the New Game button on the main menu to set up a game to your liking.", "Choose the New Game button on the main menu to set up a game to your liking.")]
         [InlineData("divided among them however you choose (by clicking on the Invaders you want to damage)", "divided among them however you choose (by choosing the Invaders you want to damage)")]

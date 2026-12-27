@@ -16,9 +16,11 @@ namespace JaggedEar.Module.Table
     internal static class Lands
     {
         /// <summary>Every land in play, oceans with them, board by board in number order.</summary>
-        public static List<IslandLocationController> All()
+        public static List<IslandLocationController> All() => All(Live.Gc);
+
+        /// <summary>The lands of a game, or of the island being put together for one.</summary>
+        public static List<IslandLocationController> All(GameController gc)
         {
-            var gc = Live.Gc;
             if (gc == null) return new List<IslandLocationController>();
             return gc.IslandController.GetWholeIsland().Distinct()
                 .OrderBy(l => (l as LandController)?.NativeOwnerBoard?.Identifier ?? "~").ThenBy(l => (l as LandController)?.NativeLandNumber ?? 99).ToList();
@@ -103,7 +105,8 @@ namespace JaggedEar.Module.Table
         /// out: "ravage, 3 damage, 1 dahan destroyed, 1 blight added". Null when none comes then.</summary>
         public static string Forecast(IslandLocationController location, InvaderActionType action, NextOccurrence when, bool damageOnly = false)
         {
-            if (!(location is LandController land)) return null;
+            // No turn is under way on a board of the New Game screen.
+            if (!(location is LandController land) || land.GameController.StateController == null) return null;
             if (land.GameController.WillInvaderActionOccurThisTurnOrNext(action, land, out var cards) != when) return null;
             var preview = new LandPreview(land, action, when == NextOccurrence.NextTurn, null, cards);
             var parts = new List<string>();
@@ -140,7 +143,7 @@ namespace JaggedEar.Module.Table
         public static List<IslandLocationController> Neighbours(IslandLocationController land)
         {
             var near = land.GetAdjacentIslandLocations(null).ToList();
-            foreach (var other in All())
+            foreach (var other in All(land.GameController))
                 if (other.IsOcean && !near.Contains(other) && other != land && other.GetAdjacentIslandLocations(null).Contains(land)) near.Add(other);
             near.RemoveAll(l => l.Equals(land));
             return near.Distinct().ToList();
@@ -153,15 +156,18 @@ namespace JaggedEar.Module.Table
             var a = Spot(from);
             var b = Spot(to);
             if (a == null || b == null) return null;
-            var camera = Live.Island.Camera.transform;
-            var way = b.Value - a.Value;
-            return Compass.Point(Vector3.Dot(way, camera.right), Vector3.Dot(way, camera.up));
+            return Compass.Point(b.Value.x - a.Value.x, b.Value.y - a.Value.y);
         }
 
-        private static Vector3? Spot(IslandLocationController land)
+        // Where a land is drawn, rightwards and up.
+        private static Vector2? Spot(IslandLocationController land)
         {
+            if (land.GameController != Live.Gc) return Setup.Boards.Spot(land);
             var view = Live.Island.FindLandViewOnIsland(land);
-            return view == null ? (Vector3?)null : view.transform.TransformPoint(view.GetCenterLocalPosition());
+            if (view == null) return null;
+            var at = view.transform.TransformPoint(view.GetCenterLocalPosition());
+            var camera = Live.Island.Camera.transform;
+            return new Vector2(Vector3.Dot(at, camera.right), Vector3.Dot(at, camera.up));
         }
 
         public static string WayName(int way) => Strings.Get("way." + Compass.Name(way));

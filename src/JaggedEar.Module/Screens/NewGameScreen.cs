@@ -54,6 +54,7 @@ namespace JaggedEar.Module.Screens
                     SearchText = () => SpiritOn(id),
                     Details = () => BoardDetails(id),
                     OnActivate = () => { if (wave) SheetOf(id); else Manage(id); },
+                    OnSecondary = () => { if (BoardView(id) is NewGameBoardItemView at) BoardMapScreen.Open(BoardName(id), at.IslandBoard, joined: true); },
                 });
             }
             if (!wave)
@@ -129,7 +130,6 @@ namespace JaggedEar.Module.Screens
             if (view == null) yield break;
             var spirit = view.SpiritItemView;
             if (spirit != null) foreach (string line in SpiritSheetScreen.About(spirit._spirit)) yield return line;
-            foreach (string line in Boards.Lands(view.IslandBoard)) yield return line;
         }
 
         private static void SheetOf(string id)
@@ -221,7 +221,7 @@ namespace JaggedEar.Module.Screens
                 if (board == null || board.IslandBoard == null) continue;
                 string id = board.name;
                 bool mine = DLCHelper.IsBoardPlayable(id);
-                options.Add(new ChoiceOption(BoardName(id), () => Place(id), mine ? null : Strings.Get("setup.needs_expansion"), mine) { Details = () => Boards.Lands(board.IslandBoard) });
+                options.Add(new ChoiceOption(BoardName(id), () => Place(id), mine ? null : Strings.Get("setup.needs_expansion"), mine) { OnSecondary = () => BoardMapScreen.Open(BoardName(id), board.IslandBoard, joined: false) });
             }
             ChoiceSubmenuScreen.Open(Strings.Get("setup.add_board"), options);
         }

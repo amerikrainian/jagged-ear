@@ -71,6 +71,8 @@ tutorial, end of game, Options, How to Play, Card Library, Statistics, Credits, 
 `Core/Text/TutorialText`; its "open the discard pile / fear deck" steps are met by reading those lines.
 How to Play's is reworded by those in `Core/Text/RulebookMouse`, line by line, after `RulebookText`.
 Backspace on a power opens its thresholds (`ThresholdScreen`), to skip any for that use.
+Backspace on a board of the New Game screen opens it as the map (`BoardMapScreen`, on the game's `MapSection`
+and `Scanner`); its ways come from the game's board drawings (`Boards.Spot`) and match those in the game but for a pair on the line between two ways here and there.
 Dev games can unlock achievements even with reduced difficulty: do not stage a win.
 Untested live for want of the expansions: events, tokens, aspects, archipelago joins, two adversaries,
 Second Wave, `ChooseElements`, `ChoosePieceTypes`, `SetAdjacency`, `AddNewBoard`, element spending.

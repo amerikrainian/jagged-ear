@@ -18,6 +18,8 @@ namespace JaggedEar.Core.Screens
         /// <summary>Whether it is listed only for what it is, not to be taken now: said ahead of its label.</summary>
         public bool Unavailable;
         public Action OnSelect;
+        /// <summary>What Backspace does with it, the list staying open, or null.</summary>
+        public Action OnSecondary;
         /// <summary>More lines about it for the control buffer, or null.</summary>
         public Func<IEnumerable<string>> Details;
         /// <summary>The caption of the horizontal row this option belongs to, or null for a line of its
@@ -115,6 +117,7 @@ namespace JaggedEar.Core.Screens
                     },
                     SearchText = () => option.Label,
                     Details = option.Details,
+                    OnSecondary = option.OnSecondary,
                     OnActivate = () =>
                     {
                         if (option.Unavailable) { Speech.Say(Strings.Get("choice.unavailable"), interrupt: true); return; }

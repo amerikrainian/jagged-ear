@@ -4,7 +4,9 @@ using Handelabra.SpiritIsland.Engine.Controller;
 using Handelabra.SpiritIsland.Engine.Model;
 using Handelabra.SpiritIsland.View;
 using JaggedEar.Core.Strings;
-using JaggedEar.Module.Table;
+using JaggedEar.Module.Interop;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
 
 namespace JaggedEar.Module.Setup
 {
@@ -89,12 +91,47 @@ namespace JaggedEar.Module.Setup
             return new GameController(game).IslandController;
         }
 
-        /// <summary>A board's lands and what they start with.</summary>
-        public static IEnumerable<string> Lands(IslandBoardController board)
-            => board.LandControllers.OrderBy(l => l.NativeLandNumber).Select(l =>
+        // A board is one picture here; the game's own drawing knows its lands, which never move on their
+        // board. The ways must be those of the game to come: its 3D island is seen from behind the model, at a
+        // slant of 45 degrees, its 2D one flat. The scales are the distance between joined boards here to theirs.
+        private const float Scale2D = 0.18f, Scale3D = 17.36f, Slant = 0.7071f;
+        // Thematic boards lie further apart in a game (IslandView.ThematicMapFactor), and not here: as measured.
+        private const float Thematic2D = 1.257f, Thematic3D = 1.242f;
+        private static readonly Dictionary<string, Vector2[]> _centers = new Dictionary<string, Vector2[]>();
+
+        /// <summary>Where a land of the New Game screen's is to be seen, its board joined and turned as it is
+        /// there, or null when the game has no drawing of it.</summary>
+        public static Vector2? Spot(IslandLocationController location)
+        {
+            var view = Views.Get<NewGameViewController>();
+            if (view == null || !(location is LandController land) || land.NativeOwnerBoard == null) return null;
+            bool flat = GameConstants.GetBoardStyle() == BoardStyle.Classic2D;
+            var centers = Centers(land.NativeOwnerBoard.Identifier, flat);
+            if (land.NativeLandNumber >= centers.Length) return null;
+            Vector2 at = centers[land.NativeLandNumber] / (land.NativeOwnerBoard.IsThematic ? flat ? Thematic2D : Thematic3D : 1f);
+            // Only a board on the island has a place among others.
+            var board = view.IslandView._boardViews.Values.FirstOrDefault(v => v != null && v.IslandBoard == land.NativeOwnerBoard);
+            if (board != null) at = board.transform.localPosition + board.transform.localRotation * at;
+            return flat ? at : new Vector2(at.x, at.y * Slant);
+        }
+
+        private static Vector2[] Centers(string board, bool flat)
+        {
+            string address = (flat ? "Board2D/" : "Board3D/") + board;
+            if (_centers.TryGetValue(address, out var known)) return known;
+            var load = Addressables.LoadAssetAsync<GameObject>(address);
+            var drawn = load.WaitForCompletion();
+            var view = drawn == null ? null : drawn.GetComponent<IslandBoardView>();
+            if (view == null) Core.CoreLog.Error("boards: no drawing at " + address + ": no ways between its lands");
+            var centers = view == null ? new Vector2[0] : view.LandViews.Select(l =>
             {
-                string pieces = Pieces.List(l.PieceControllersInPlay);
-                return Table.Lands.Name(l) + (pieces != null ? ", " + pieces : "");
-            });
+                // Not yet awake, a 3D land has no centre of its own to tell.
+                var center = flat ? l.GetCenterLocalPosition() : l.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.center;
+                var at = view.transform.InverseTransformPoint(l.transform.TransformPoint(center));
+                return flat ? new Vector2(at.x, at.y) * Scale2D : new Vector2(-at.x, at.y) * Scale3D;
+            }).ToArray();
+            Addressables.Release(load);
+            return _centers[address] = centers;
+        }
     }
 }

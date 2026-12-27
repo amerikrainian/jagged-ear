@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using JaggedEar.Core;
 using JaggedEar.Core.Input;
+using JaggedEar.Core.Screens;
 using JaggedEar.Core.Strings;
 using JaggedEar.Core.UI;
 using JaggedEar.Module.Decisions;
@@ -15,7 +16,8 @@ namespace JaggedEar.Module.Screens.Game
     /// <summary>The keys of a game: the island's, and those that work from anywhere at the table.</summary>
     internal static class GameKeys
     {
-        private static GameScreen S => GameScreen.Instance;
+        // The board looked over before a game, else the game.
+        private static IMapScreen S => ScreenManager.Current as BoardMapScreen ?? (IMapScreen)GameScreen.Instance;
 
         public static void Register()
         {
@@ -30,7 +32,8 @@ namespace JaggedEar.Module.Screens.Game
             Map("map.nw", KeyCode.Q, () => S.Map.Step(7));
             Map("map.around", KeyCode.S, () => S.Map.Around());
             Map("map.back", KeyCode.Backspace, () => S.Map.Back());
-            Map("map.marker", KeyCode.M, () => S.Map.Marker());
+            // Not on a board before the game, which would not keep it.
+            InputManager.Register("map.marker", Strings.BindLabel("map.marker", "map.marker"), InputCategory.Map, () => S.Map.Marker()).AddBinding(new KeyboardBinding(KeyCode.M)).When(() => Live.Running);
             Map("map.board.next", KeyCode.PageDown, () => S.Map.Board(1));
             Map("map.board.prev", KeyCode.PageUp, () => S.Map.Board(-1));
             Map("scan.next", KeyCode.RightBracket, () => S.Scanner.Point(1));
@@ -71,7 +74,7 @@ namespace JaggedEar.Module.Screens.Game
 
         // Outside a game the category is off; between a key and its act the game can still have gone.
         private static void Add(string key, InputCategory category, KeyboardBinding binding, Action act)
-            => InputManager.Register(key, Strings.BindLabel(key, key), category, () => { if (Live.Running) act(); }).AddBinding(binding);
+            => InputManager.Register(key, Strings.BindLabel(key, key), category, () => { if (Live.Running || (category == InputCategory.Map && ScreenManager.Current is BoardMapScreen)) act(); }).AddBinding(binding);
 
         private static void Say(string text) => Speech.Say(text, interrupt: true);
 
