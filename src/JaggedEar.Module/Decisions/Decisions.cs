@@ -1,0 +1,88 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Handelabra.SpiritIsland.Engine.Controller;
+using JaggedEar.Core;
+using JaggedEar.Module.Interop;
+
+namespace JaggedEar.Module.Decisions
+{
+    /// <summary>The decisions open now, from the game's own set of live activations. An activation type
+    /// without an adapter is logged once: it would otherwise be a dead end nobody hears of.</summary>
+    internal static class Open
+    {
+        private static readonly Dictionary<Type, Func<Decision>> Kinds = new Dictionary<Type, Func<Decision>>
+        {
+            { typeof(SelectLocationActivation), () => new SelectLocationDecision() },
+            { typeof(SelectPieceActivation), () => new SelectPieceDecision() },
+            { typeof(SelectPiecesActivation), () => new SelectPiecesDecision() },
+            { typeof(SelectCardActivation), () => new SelectCardDecision() },
+            { typeof(SelectSpiritActivation), () => new SelectSpiritDecision() },
+            { typeof(SelectBoardActivation), () => new SelectBoardDecision() },
+            { typeof(SelectCornerActivation), () => new SelectCornerDecision() },
+            { typeof(SelectEffectActivation), () => new SelectEffectDecision() },
+            { typeof(ChooseNumberActivation), () => new ChooseNumberDecision() },
+            { typeof(ChooseElementsActivation), () => new ChooseElementsDecision() },
+            { typeof(ChoosePieceTypesForPiecesActivation), () => new PieceTypesDecision() },
+            { typeof(SelectGrowthGroupActivation), () => new GrowthGroupDecision() },
+            { typeof(UnlockGrowthGroupActivation), () => new GrowthGroupDecision() },
+            { typeof(SpiritPhaseActivation), () => new GrowthDecision() },
+            { typeof(UndoSpiritPhaseActivation), () => new GrowthDecision() },
+            { typeof(PlayPowerCardActivation), () => new PlayCardDecision() },
+            { typeof(UnplayPowerCardActivation), () => new UnplayCardDecision() },
+            { typeof(UsePowerActivation), () => new PowerDecision() },
+            { typeof(MovePresenceActivation), () => new PresenceDecision() },
+            { typeof(GatherPiecesActivation), () => new GatherDecision() },
+            { typeof(PushPiecesActivation), () => new PushDecision() },
+            { typeof(DealDamageActivation), () => new DamageDecision() },
+            { typeof(SetAdjacencyActivation), () => new AdjacencyDecision() },
+            { typeof(AddNewBoardActivation), () => new AddBoardDecision() },
+            { typeof(SpecialRuleActivation), () => new ActionDecision() },
+            { typeof(ReminderCardActivation), () => new ActionDecision() },
+            { typeof(ScenarioActivation), () => new ActionDecision() },
+            { typeof(ContinueActivation), () => new ContinueDecision() },
+            { typeof(StartOfGameActivation), null },
+        };
+
+        private static readonly HashSet<Type> _unknown = new HashSet<Type>();
+
+        /// <summary>The activations the player can act on now.</summary>
+        public static List<Activation> Activations()
+        {
+            var view = Live.View;
+            if (view == null || !Live.Running) return new List<Activation>();
+            return view._processingActivations.Where(a => a.CanBeUsedByView && !a.ViewWillCallProceed && !view.IsActivationPrevented(a)
+                && !view.IntentManager.HasIntent(a) && !(a.IsExclusive && a.HasViewGivenInfo)).OrderBy(a => a.InstanceNumber).ToList();
+        }
+
+        /// <summary>The decisions open now; an aim, while one is being taken, alone in front of them.</summary>
+        public static List<Decision> All()
+        {
+            var open = Activations();
+            Aim.Tick(open);
+            if (Aim.Current != null) return new List<Decision> { Aim.Current };
+            var all = new List<Decision>();
+            foreach (var activation in open)
+            {
+                if (!Kinds.TryGetValue(activation.GetType(), out var make))
+                {
+                    if (_unknown.Add(activation.GetType())) CoreLog.Error("decisions: no adapter for " + activation.GetType().Name + ": " + activation);
+                    continue;
+                }
+                var view = make == null ? null : Live.View.ActivationViewFactory.GetViewForActivation(activation, Live.View);
+                if (view != null) all.Add(make().Bind(activation, view));
+            }
+            all.RemoveAll(d => d.IsSettled);
+            // While something must be settled first, the rest only waits.
+            return all.Any(d => d.IsExclusive) ? all.Where(d => d.IsExclusive).ToList() : all.OrderBy(d => d.Rank).ToList();
+        }
+
+        /// <summary>The game's way on, when it offers one.</summary>
+        public static ContinueDecision Continue()
+            => All().OfType<ContinueDecision>().FirstOrDefault(c => c.Buttons().Any());
+
+        /// <summary>The choices that lie in a land.</summary>
+        public static List<Choice> In(IslandLocationController land)
+            => All().Where(d => !(d is ContinueDecision)).SelectMany(d => d.Choices()).Where(c => c.Land != null && c.Land.Equals(land)).ToList();
+    }
+}

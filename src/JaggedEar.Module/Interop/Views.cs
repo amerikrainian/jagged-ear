@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Handelabra;
+using Handelabra.SpiritIsland.View;
+using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace JaggedEar.Module.Interop
@@ -11,7 +13,7 @@ namespace JaggedEar.Module.Interop
     /// </summary>
     internal static class Views
     {
-        private static readonly List<ViewController> _live = new List<ViewController>();
+        private static readonly List<MonoBehaviour> _live = new List<MonoBehaviour>();
 
         public static void Start()
         {
@@ -28,7 +30,7 @@ namespace JaggedEar.Module.Interop
         }
 
         /// <summary>The live controller of a type, or null.</summary>
-        public static T Get<T>() where T : ViewController
+        public static T Get<T>() where T : MonoBehaviour
         {
             foreach (var view in _live)
                 if (view is T found && found != null && found.isActiveAndEnabled) return found;
@@ -46,7 +48,10 @@ namespace JaggedEar.Module.Interop
                 var scene = SceneManager.GetSceneAt(i);
                 if (!scene.isLoaded) continue;
                 foreach (var root in scene.GetRootGameObjects())
-                    _live.AddRange(root.GetComponentsInChildren<ViewController>(true));
+                    {
+                        _live.AddRange(root.GetComponentsInChildren<ViewController>(true));
+                        _live.AddRange(root.GetComponentsInChildren<GameViewController>(true)); // the one with a base of its own
+                    }
             }
         }
     }
