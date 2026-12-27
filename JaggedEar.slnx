@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="src/JaggedEar.Contracts/JaggedEar.Contracts.csproj" />
+  <Project Path="src/JaggedEar.Core/JaggedEar.Core.csproj" />
+  <Project Path="src/JaggedEar.Module/JaggedEar.Module.csproj" />
+  <Project Path="src/JaggedEar/JaggedEar.csproj" />
+  <Project Path="src/JaggedEar.Tests/JaggedEar.Tests.csproj" />
+</Solution>

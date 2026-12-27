@@ -1,0 +1,100 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The BepInEx 5 plugin: the PERMANENT host. Engine + native glue only: the plugin entry, the Prism
+    P/Invoke speech backend, the one MonoBehaviour pump, the module loader (which loads Core + Module from
+    their bytes under a per-generation assembly name), the settings store, and the dev HTTP server with its
+    Mono.CSharp REPL (third_party/monocsharp). References BepInEx 5's core dlls, the game's managed assemblies, and Contracts. NEVER
+    references Core or Module at compile time (a compile-time reference would load the plain-named Core
+    and break the generation split). Runs on the game's Mono (Unity 2022.3).
+  -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>JaggedEar</AssemblyName>
+    <RootNamespace>JaggedEar</RootNamespace>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <!-- The mod version lives in Directory.Build.props alone; this generates the BuildVersion constant. -->
+  <Target Name="GenerateBuildVersion" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <_BuildVersionFile>$(IntermediateOutputPath)BuildVersion.g.cs</_BuildVersionFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <_BuildVersionLine Include="namespace JaggedEar" />
+      <_BuildVersionLine Include="{" />
+      <_BuildVersionLine Include="    internal static class BuildVersion" />
+      <_BuildVersionLine Include="    {" />
+      <_BuildVersionLine Include='        public const string Value = "$(Version)"%3B' />
+      <_BuildVersionLine Include="    }" />
+      <_BuildVersionLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_BuildVersionFile)" Lines="@(_BuildVersionLine)"
+                      Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(_BuildVersionFile)" />
+      <FileWrites Include="$(_BuildVersionFile)" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\JaggedEar.Contracts\JaggedEar.Contracts.csproj" />
+    <!-- The reloadable side. ReferenceOutputAssembly=false: the host loads these by hand (renamed bytes)
+         and never references their types at compile time; these entries only force them to build before
+         the host so DeployToGame can copy their DLLs. -->
+    <ProjectReference Include="..\JaggedEar.Module\JaggedEar.Module.csproj">
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <Private>false</Private>
+    </ProjectReference>
+  </ItemGroup>
+
+  <!-- The dev server and its REPL are Debug-only: a Release host compiles none of Dev/ and ships no mcs. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <Reference Include="$(RepoRoot)third_party\monocsharp\mcs.dll" Private="true" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(Configuration)' != 'Debug'">
+    <Compile Remove="Dev\**" />
+  </ItemGroup>
+
+  <!--
+    Auto-deploy on build (Debug only): copy the host + Contracts + mcs (everything in the output)
+    plus the Core and Module DLLs into BepInEx/plugins/JaggedEar, and prism.dll next to
+    SpiritIsland.exe. ContinueOnError keeps a locked file (game running) a warning; close the game and
+    rebuild to deploy the host. Core and Module are overwrite-safe at runtime (byte-loaded, never locked);
+    the chainloader skips them since they carry no [BepInPlugin].
+  -->
+  <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <PropertyGroup>
+      <CoreDll>$(RepoRoot)src\JaggedEar.Core\bin\$(Configuration)\netstandard2.0\JaggedEar.Core.dll</CoreDll>
+      <ModuleDll>$(RepoRoot)src\JaggedEar.Module\bin\$(Configuration)\netstandard2.1\JaggedEar.Module.dll</ModuleDll>
+    </PropertyGroup>
+    <ItemGroup>
+      <_DeployDll Include="$(TargetDir)*.dll" />
+    </ItemGroup>
+    <MakeDir Directories="$(PluginDeployDir)" />
+    <Copy SourceFiles="@(_DeployDll);$(CoreDll);$(ModuleDll)"
+          DestinationFolder="$(PluginDeployDir)" ContinueOnError="true" Retries="0" />
+    <Copy SourceFiles="$(RepoRoot)third_party\prism\prism.dll"
+          DestinationFolder="$(GameDir)" SkipUnchangedFiles="true" ContinueOnError="true" />
+    <Message Importance="high" Text="JaggedEar deployed -> $(PluginDeployDir)" />
+  </Target>
+
+  <ItemGroup>
+    <!-- BepInEx 5 loader + Harmony + Mono.Cecil (the module loader renames assemblies with it). -->
+    <Reference Include="$(BepInExDir)\core\BepInEx.dll" Private="false" />
+    <Reference Include="$(BepInExDir)\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(BepInExDir)\core\Mono.Cecil.dll" Private="false" />
+    <!-- Unity, for the pump and the dev inspectors. -->
+    <Reference Include="$(ManagedDir)\UnityEngine.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.InputLegacyModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.ScreenCaptureModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\UnityEngine.UIModule.dll" Private="false" />
+    <Reference Include="$(ManagedDir)\Unity.TextMeshPro.dll" Private="false" />
+  </ItemGroup>
+
+</Project>
