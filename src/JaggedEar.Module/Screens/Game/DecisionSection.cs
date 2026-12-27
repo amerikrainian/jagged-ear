@@ -21,11 +21,18 @@ namespace JaggedEar.Module.Screens.Game
         private string _first; // the decision that last headed the list
         private float? _idleSince;
         private string _settling; // the question that last took the focus
+        private ControlId _guide; // the tutorial's words that last took it
 
         public override void Build(GraphBuilder b)
         {
             var open = Open.All();
             b.BeginStop(Stop);
+            if (TutorialScreen.GuideId != null)
+            {
+                _idleSince = null;
+                TutorialScreen.Guide(b);
+                return;
+            }
             if (open.Count > 0) b.PushContext(Strings.Get("game.decision"), positions: false);
             bool any = false;
             foreach (var asked in open.GroupBy(d => d.Asks ?? ""))
@@ -73,6 +80,7 @@ namespace JaggedEar.Module.Screens.Game
 
         public override void OnUpdate()
         {
+            if (Guided()) return;
             var open = Open.All();
             Rise(open.FirstOrDefault());
             Follow(open);
@@ -85,6 +93,27 @@ namespace JaggedEar.Module.Screens.Game
             if (MapSection.Focused && choice?.Land != null) { Core.Speech.Say(first.Asks); return; }
             if (choice != null) Navigation.FocusNode(Id(first, choice));
             else Navigation.FocusStop(Stop);
+        }
+
+        // The tutorial's words take the focus as they come, and once read give it to what can be done.
+        private bool Guided()
+        {
+            var guide = TutorialScreen.GuideId;
+            if (guide != null)
+            {
+                if (guide.Equals(_guide)) return true;
+                _guide = guide;
+                _settling = _first = null;
+                if (!guide.Equals(Navigation.FocusedNode?.Id)) Navigation.FocusNode(guide);
+                return true;
+            }
+            if (TutorialScreen.Holds) return true;
+            if (_guide == null) return false;
+            _guide = null;
+            var top = Open.All().FirstOrDefault();
+            var to = top == null || top.Rank == 0 ? null : Top(top);
+            if (to != null && Equals(Navigation.FocusedStopKey, Stop) && !to.Equals(Navigation.FocusedNode?.Id)) Navigation.FocusNode(to);
+            return false;
         }
 
         // With several spirits, the choice just made leads on to that spirit's next (the growth group's
@@ -157,6 +186,7 @@ namespace JaggedEar.Module.Screens.Game
         public override void OnPop()
         {
             _settling = null;
+            _guide = null;
             _first = _at = null;
             Aim.Drop();
         }

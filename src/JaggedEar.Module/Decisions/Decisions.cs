@@ -56,9 +56,11 @@ namespace JaggedEar.Module.Decisions
                 && !view.IntentManager.HasIntent(a) && !(a.IsExclusive && a.HasViewGivenInfo)).OrderBy(a => a.InstanceNumber).ToList();
         }
 
-        /// <summary>The decisions open now; an aim, while one is being taken, alone in front of them.</summary>
+        /// <summary>The decisions open now; an aim, while one is being taken, alone in front of them. None
+        /// while the tutorial has words waiting: the game would let no choice through.</summary>
         public static List<Decision> All()
         {
+            if (Screens.Game.TutorialScreen.Holds) return new List<Decision>();
             var open = Activations();
             Aim.Tick(open);
             if (Aim.Current != null) return new List<Decision> { Aim.Current };

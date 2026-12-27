@@ -16,16 +16,18 @@ using JaggedEar.Module.UI;
 namespace JaggedEar.Module.Screens.Game
 {
     /// <summary>
-    /// The tutorial's guide. What waits to be read is a button that goes on; before the game proper, while
-    /// the guide shows the island being overrun, the lands are the next Tab stop. What only tells the player
-    /// what to do next is said as it comes, and stands last in the decision's list to be read again.
+    /// The tutorial's guide. What waits to be read is a button that goes on: at the table it stands where
+    /// the decisions do (<see cref="DecisionSection"/>), the rest of the table there to be looked over
+    /// behind it. This screen is for before the game proper, while the guide shows the island being
+    /// overrun: the lands are the next Tab stop. What only tells the player what to do next is said as it
+    /// comes, and stands last in the decision's list to be read again.
     /// </summary>
     internal sealed class TutorialScreen : Screen
     {
         public override string Key => "tutorial";
         public override int Layer => 9;
         public override bool Exclusive => true;
-        public override bool IsActive() => Waiting != null;
+        public override bool IsActive() => Waiting != null && !Live.Running;
 
         private static TutorialPanel Panel
         {
@@ -50,6 +52,15 @@ namespace JaggedEar.Module.Screens.Game
 
         private static bool Up(TutorialPopupView view) => view != null && view.isActiveAndEnabled && view._shouldBeShown;
 
+        /// <summary>Whether the guide has words to be read before anything can be done: the game refuses
+        /// every choice until then. True too in the moment between one of its popups and the next.</summary>
+        public static bool Holds => Waiting != null || (Panel != null && !Up(Panel.PopupPanel) && Panel._thingsToShow.Any());
+
+        /// <summary>The words that wait, as a control, or null.</summary>
+        public static ControlId GuideId => Waiting == null ? null : ControlId.Structural("tutorial:" + Waiting.Label.text);
+
+        public static void Guide(GraphBuilder b) => b.AddItem(GuideId, GameNodes.Button(() => Panel == null ? null : Words(Panel), Next));
+
         /// <summary>What the guide asks the player to do now, or null.</summary>
         public static string Instruction => Panel != null && Waiting == null && Up(Panel.PopupPanel) ? Words(Panel) : null;
 
@@ -71,10 +82,8 @@ namespace JaggedEar.Module.Screens.Game
 
         public override void Build(GraphBuilder b)
         {
-            var panel = Panel;
             b.BeginStop("guide");
-            b.AddItem(ControlId.Structural("tutorial:" + Waiting.Label.text), GameNodes.Button(() => Panel == null ? null : Words(Panel), Next));
-            if (panel.GameViewController.GetGameController()?.StateController != null) return;
+            Guide(b);
             b.BeginStop("island").PushContext(Strings.Get("game.map"));
             foreach (var land in Lands.All()) b.AddItem(ControlId.Structural("tutorial:land:" + land.Identifier), Nodes.Of(land));
             b.PopContext();
