@@ -67,7 +67,9 @@ namespace JaggedEar.Module
                     if (!lines.TryGetValue(entry, out string text)) continue; // held until its effects are in, or folded away
                     _told.Add(entry);
                     if (entry.IsUndoRelated || string.IsNullOrWhiteSpace(text) || text.StartsWith("<i>Missing")) continue;
-                    GameEvents.Raise(Kind(entry), Core.Text.Icons.Words(text));
+                    // The guide's words are heard as they are put to the player (TutorialScreen): here for the log.
+                    if (entry is TextJournalEntry told && told.TutorialID != null) GameEvents.Events.Add(Screens.Game.TutorialScreen.Text(text));
+                    else GameEvents.Raise(Kind(entry), Core.Text.Icons.Words(text));
                 }
             }
         }

@@ -45,6 +45,24 @@ namespace JaggedEar.Tests
         public void BearingsRoundToEight(double dx, double dy, string name) => Assert.Equal(name, Compass.Name(Compass.Point(dx, dy)));
 
         [Fact]
+        public void APartReadsShortWhenAsked()
+        {
+            var store = new Memory();
+            Readout.Store = () => store;
+            try
+            {
+                var land = new Readout("land", new[] { "name", "invaders" }).Shortens("invaders");
+                var facts = new[] { new Fact("name", () => "A1"), new Fact("invaders", () => "1 city, 2 towns") { Short = () => "3 invaders" } };
+                Assert.Equal("A1, 1 city, 2 towns", land.Line(facts));
+                land.SetShort("invaders", true);
+                Assert.Equal("A1, 3 invaders", land.Line(facts));
+                land.Reset();
+                Assert.Equal("A1, 1 city, 2 towns", land.Line(facts));
+            }
+            finally { Readout.Store = () => null; }
+        }
+
+        [Fact]
         public void TheWayBackIsOpposite()
         {
             for (int a = 0; a < 360; a++)

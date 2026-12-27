@@ -16,18 +16,25 @@ namespace JaggedEar.Module.Screens.Game
         public static GameScreen Instance { get; private set; }
 
         public readonly MapSection Map;
+        private readonly DecisionSection _decision;
         public readonly Scanner Scanner;
 
         public GameScreen()
         {
             Instance = this;
-            Add(new DecisionSection());
+            _decision = Add(new DecisionSection());
             Map = Add(new MapSection());
             Scanner = new Scanner(Map);
             Add(new CardsSection());
             Add(new SpiritSection());
             Add(new InvaderSection());
             Add(new SpiritsSection());
+        }
+
+        public override void OnFocus()
+        {
+            _decision.Returned();
+            base.OnFocus();
         }
 
         public override string Key => "game";

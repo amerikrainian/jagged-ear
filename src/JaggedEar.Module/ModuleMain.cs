@@ -116,6 +116,7 @@ namespace JaggedEar.Module
             // Global: always live, so the player can hand the keyboard back to the game and reclaim it.
             InputManager.Register("mod.focus", "Toggle navigation", InputCategory.Global, ToggleFocus).AddBinding(new KeyboardBinding(KeyCode.A, ctrl: true, shift: true));
             InputManager.Register("mod.menu", "Mod menu", InputCategory.Global, ModMenuScreen.Toggle).AddBinding(new KeyboardBinding(KeyCode.M, ctrl: true, shift: true));
+            InputManager.Register("mod.readout", Strings.Get("bind.mod.readout"), InputCategory.Global, ReadoutScreen.Focused).AddBinding(new KeyboardBinding(KeyCode.O, ctrl: true, shift: true));
             InputManager.Register(HelpScreen.ActionKey, "Keys here", InputCategory.Global, HelpScreen.Toggle).AddBinding(new KeyboardBinding(KeyCode.F1));
 
             Screens.Game.GameKeys.Register();
@@ -143,6 +144,7 @@ namespace JaggedEar.Module
             ScreenManager.Register(new NewGameScreen());
             ScreenManager.Register(new NewGamePopupScreen());
             ScreenManager.Register(new Screens.Game.GameScreen());
+            ScreenManager.Register(new Screens.Game.TutorialScreen());
             ScreenManager.Register(new Screens.Game.GamePopupScreen());
             ScreenManager.Register(new ModMenuScreen());
             ScreenManager.Register(new HelpScreen());
@@ -159,6 +161,7 @@ namespace JaggedEar.Module
             Safe(TextEdit.Tick, "text edit");
             InputManager.Tick();
             Safe(_journal.Tick, "journal");
+            Safe(Screens.Game.TutorialScreen.Tick, "tutorial");
             Safe(Core.Events.GameEvents.Flush, "events");
             ScreenManager.Tick();
             if (!TextEdit.OwnsKeyboard) Navigation.TickTypeahead();

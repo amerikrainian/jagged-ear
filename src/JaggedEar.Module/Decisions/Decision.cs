@@ -84,6 +84,17 @@ namespace JaggedEar.Module.Decisions
             return one == null || one == identifier;
         }
 
+        /// <summary>Whether the tutorial waits for all it lets be chosen: stopping short would leave its
+        /// next step waiting for what can no longer happen.</summary>
+        protected bool WantsAll
+        {
+            get
+            {
+                var list = View.GetRestrictedChoiceList(Activation);
+                return list != null ? !list.Contains("skip") : View.GetRestrictedDestination(Activation) != null;
+            }
+        }
+
         protected IEnumerable<T> Allowed<T>(IEnumerable<T> things) where T : BaseController => things.Where(t => Allows(t.Identifier));
 
         protected bool AllowsDestination(string identifier)

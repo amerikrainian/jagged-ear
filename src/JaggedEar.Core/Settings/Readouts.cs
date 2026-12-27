@@ -14,6 +14,8 @@ namespace JaggedEar.Core.Settings
         public bool Live;
         /// <summary>Whether the fact is a line of its own in the buffer, not part of the head line.</summary>
         public bool OwnLine;
+        /// <summary>The same in fewer words, for a part that offers it, or null.</summary>
+        public Func<string> Short;
 
         public Fact(string part, Func<string> text, bool live = false)
         {
@@ -21,6 +23,7 @@ namespace JaggedEar.Core.Settings
             Text = text;
             Live = live;
             OwnLine = false;
+            Short = null;
         }
     }
 
@@ -35,6 +38,8 @@ namespace JaggedEar.Core.Settings
         private readonly string[] _defaults;
         private readonly HashSet<string> _quiet;
 
+        private HashSet<string> _shortens = new HashSet<string>();
+
         public string Key { get; }
 
         /// <summary>The parts, first to last as spoken by default; <paramref name="quiet"/> names those
@@ -46,6 +51,17 @@ namespace JaggedEar.Core.Settings
             _quiet = new HashSet<string>(quiet);
         }
 
+        /// <summary>The parts with a shorter wording to choose (their facts carry it).</summary>
+        public Readout Shortens(params string[] parts)
+        {
+            _shortens = new HashSet<string>(parts);
+            return this;
+        }
+
+        public bool CanShorten(string part) => _shortens.Contains(part);
+        public bool IsShort(string part) => CanShorten(part) && (Store()?.GetBool(ShortKey(part), false) ?? false);
+        public void SetShort(string part, bool on) => Store()?.SetBool(ShortKey(part), on);
+
         public static Func<ISettingsStore> Store = () => null;
 
         public string Label => Strings.Strings.Get("readout." + Key);
@@ -53,6 +69,7 @@ namespace JaggedEar.Core.Settings
 
         private string OrderKey => "readouts." + Key + ".order";
         private string SpeakKey(string part) => "readouts." + Key + "." + part + ".speak";
+        private string ShortKey(string part) => "readouts." + Key + "." + part + ".short";
         private string BufferKey(string part) => "readouts." + Key + "." + part + ".buffer";
 
         public bool Speaks(string part) => Store()?.GetBool(SpeakKey(part), !_quiet.Contains(part)) ?? !_quiet.Contains(part);
@@ -105,6 +122,7 @@ namespace JaggedEar.Core.Settings
             {
                 store.SetBool(SpeakKey(part), !_quiet.Contains(part));
                 store.SetBool(BufferKey(part), true);
+                if (CanShorten(part)) store.SetBool(ShortKey(part), false);
             }
         }
 
@@ -118,7 +136,8 @@ namespace JaggedEar.Core.Settings
             foreach (string part in Order)
             {
                 if (!byPart.TryGetValue(part, out var fact)) continue;
-                list.Add(new NodeAnnouncement(fact.Text, fact.Live, Key + "." + part) { Spoken = Speaks(part), Buffered = Buffers(part), OwnLine = fact.OwnLine });
+                var text = fact.Short != null && IsShort(part) ? fact.Short : fact.Text;
+                list.Add(new NodeAnnouncement(text, fact.Live, Key + "." + part) { Spoken = Speaks(part), Buffered = Buffers(part), OwnLine = fact.OwnLine });
             }
             return list;
         }

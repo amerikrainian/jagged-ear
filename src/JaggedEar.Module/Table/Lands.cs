@@ -45,7 +45,10 @@ namespace JaggedEar.Module.Table
             {
                 new Fact("name", () => Name(land)),
                 new Fact("target", mark ?? (() => null)),
-                new Fact("invaders", () => Pieces.List(land.PieceControllersInPlay.Where(Pieces.IsInvader))),
+                new Fact("invaders", () => Pieces.List(land.PieceControllersInPlay.Where(Pieces.IsInvader)))
+                {
+                    Short = () => { int n = land.PieceControllersInPlay.Count(Pieces.IsInvader); return n == 0 ? null : n == 1 ? Strings.Get("land.invader") : Strings.F("land.invaders", n); },
+                },
                 new Fact("dahan", () => Pieces.List(land.PieceControllersInPlay.Where(p => p.IsDahan))),
                 new Fact("presence", () => Pieces.List(land.PieceControllersInPlay.Where(p => p is PresenceController || p is IncarnaController))),
                 new Fact("sacred_site", () => SacredSite(land)),
@@ -53,12 +56,12 @@ namespace JaggedEar.Module.Table
                 new Fact("tokens", () => Pieces.List(land.PieceControllersInPlay.Where(p => p is TokenController))),
                 new Fact("defend", () => Defend(land)),
                 new Fact("isolated", () => land.IsIsolated ? Strings.Get("land.isolated") : null),
-                new Fact("ravage", () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.ThisTurn)),
+                new Fact("ravage", () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.ThisTurn)) { Short = () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.ThisTurn, damageOnly: true) },
                 new Fact("build", () => Forecast(land, InvaderActionType.Build, NextOccurrence.ThisTurn)),
                 new Fact("marker", () => land.PlanningIndicator.HasValue ? Strings.F("land.marked", Strings.Get("marker." + land.PlanningIndicator.Value.ToString().ToLowerInvariant())) : null),
                 new Fact("coastal", () => Coastal(land)),
                 new Fact("effects", () => string.Join(". ", Effects(land))),
-                new Fact("ravage_later", () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.NextTurn)) { OwnLine = true },
+                new Fact("ravage_later", () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.NextTurn)) { OwnLine = true, Short = () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.NextTurn, damageOnly: true) },
                 new Fact("build_later", () => Forecast(land, InvaderActionType.Build, NextOccurrence.NextTurn)) { OwnLine = true },
                 new Fact("neighbours", () => Around(land)) { OwnLine = true },
             };
@@ -89,7 +92,7 @@ namespace JaggedEar.Module.Table
 
         /// <summary>What an invader action is to do in a land, as the game's own land inspector works it
         /// out: "ravage, 3 damage, 1 dahan destroyed, 1 blight added". Null when none comes then.</summary>
-        public static string Forecast(IslandLocationController location, InvaderActionType action, NextOccurrence when)
+        public static string Forecast(IslandLocationController location, InvaderActionType action, NextOccurrence when, bool damageOnly = false)
         {
             if (!(location is LandController land)) return null;
             if (land.GameController.WillInvaderActionOccurThisTurnOrNext(action, land, out var cards) != when) return null;
@@ -107,6 +110,7 @@ namespace JaggedEar.Module.Table
                 Change(preview.GetPieceCount(type) - land.PieceControllersInPlay.Count(p => p is IslandPieceController i && i.IslandPieceType == type),
                     type.ToString().ToLowerInvariant(), lost, gained);
             Change(preview.BlightAdded, "blight", lost, gained);
+            if (damageOnly) return Strings.F(name, string.Join(", ", parts));
             if (action == InvaderActionType.Build && gained.Count == 0) return null;
             if (lost.Count > 0) parts.Add(Strings.F("forecast.destroyed", string.Join(", ", lost)));
             if (gained.Count > 0) parts.Add(Strings.F("forecast.added", string.Join(", ", gained)));

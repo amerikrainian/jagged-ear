@@ -28,8 +28,8 @@ namespace JaggedEar.Module.Table
         {
             new Fact("name", () => s.TitleWithAspect),
             new Fact("state", state ?? (() => null)),
-            new Fact("energy", () => Energy(s)),
-            new Fact("plays", () => Plays(s)),
+            new Fact("energy", () => Energy(s)) { Short = () => Strings.F("cost.energy", s.Energy) },
+            new Fact("plays", () => Plays(s)) { Short = () => Strings.F("spirit.plays_left", s.RemainingCardPlays) },
             new Fact("elements", () => ElementLine(s)),
             new Fact("lands", () => string.Join(", ", s.IslandLocationsWithPresence.Distinct().Select(Lands.Name))),
         };

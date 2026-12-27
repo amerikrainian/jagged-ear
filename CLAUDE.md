@@ -38,6 +38,13 @@ follows wildermouth. Look there first for a pattern.
 - `Interop/Views`: the live view controllers, gathered on scene changes. No scene searches elsewhere, but
   for `GenericScreen`, the fallback for whatever has no screen yet.
 - `Screens/PopupScreen`: the base for a popup over a screen.
+- `Table/`: the game's things in words (lands, pieces, cards, spirits, invaders) as `Fact`s; `Nodes.Of` is
+  the one node of any of them, `Readouts` declares each kind's parts and which are quiet or shortenable.
+- `Decisions/`: one adapter per `Activation` type, listed in `Open`; an unknown type logs an error. `Rank`
+  orders them (0 a question just put, 4 the way on, 5 what can be taken back). `Aim` is the second step of
+  a two-step choice (a power's target). Multi-piece choices keep a draft until Finish.
+- `Screens/Game/`: the table. `JournalWatch` speaks the game's journal once it has settled.
+- A screen that fails to build says so aloud (`error.screen`); `CoreLog.Once` for per-frame errors.
 
 ## 4. Build and test
 ```
@@ -58,4 +65,9 @@ purchase or a link. Test games may write statistics (user: fine), not a leftover
 - 0 build warnings.
 
 ## 6. Screens
-Done: main menu and its popups, mod menu, key help. Everything else reads through `GenericScreen`.
+All have their own: main menu and popups, new game (with joining boards), the game, its popups, the
+tutorial, end of game, Options, How to Play, Card Library, Statistics, Credits, mod menu and its settings.
+`GenericScreen` is left for what a later version adds. The tutorial's mouse talk is reworded by the rules in
+`Core/Text/TutorialText`; its "open the discard pile / fear deck" steps are met by reading those lines.
+Untested live for want of the expansions: events, tokens, aspects, archipelago joins, two adversaries,
+Second Wave, `ChooseElements`, `ChoosePieceTypes`, `SetAdjacency`, `AddNewBoard`, element spending.

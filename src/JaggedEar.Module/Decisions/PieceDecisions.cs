@@ -28,7 +28,8 @@ namespace JaggedEar.Module.Decisions
         protected abstract string FinishLabel { get; }
         protected virtual bool CanTake(PieceController piece) => true;
 
-        protected int Most => Math.Min(Max ?? int.MaxValue, Pool.Count());
+        protected int Most => Math.Min(Max ?? int.MaxValue, Allowed(Pool).Count());
+        private int Least => WantsAll ? Most : Math.Min(Min ?? 0, Pool.Count());
 
         public override IEnumerable<Choice> Choices()
         {
@@ -89,7 +90,7 @@ namespace JaggedEar.Module.Decisions
         public override IEnumerable<Choice> Buttons()
         {
             yield return Choice.Button("finish", () => Strings.F("decision.finish_count", FinishLabel, Taken.Count, Most), Finish,
-                () => Taken.Count >= Math.Min(Min ?? 0, Pool.Count()) && Taken.Count <= Most && (Taken.Count > 0 || (Min ?? 0) == 0));
+                () => Taken.Count >= Least && Taken.Count <= Most);
             foreach (var button in base.Buttons()) yield return button;
         }
     }
@@ -138,7 +139,8 @@ namespace JaggedEar.Module.Decisions
 
         private PushPiecesActivation A => (PushPiecesActivation)Activation;
         private Dictionary<PieceController, LocationController> To => Drafts.Of<Draft>(Activation).To;
-        private int Most => Math.Min(A.MaxNumberOfPiecesToPush ?? int.MaxValue, A.PieceChoices.Count());
+        private int Most => Math.Min(A.MaxNumberOfPiecesToPush ?? int.MaxValue, Allowed(A.PieceChoices).Count());
+        private int Least => WantsAll ? Most : Math.Min(A.MinNumberOfPiecesToPush ?? 0, A.PieceChoices.Count());
 
         public override string Prompt => GatherDecision.Limits(
             Strings.F("decision.push_from", GatherDecision.Kinds(A.PieceChoices), Lands.Name(A.IslandLocationToPushFrom)), A.MinNumberOfPiecesToPush, A.MaxNumberOfPiecesToPush);
@@ -206,7 +208,7 @@ namespace JaggedEar.Module.Decisions
         public override IEnumerable<Choice> Buttons()
         {
             yield return Choice.Button("finish", () => Strings.F("decision.finish_count", Strings.Get("decision.push"), To.Count, Most), Finish,
-                () => To.Count >= Math.Min(A.MinNumberOfPiecesToPush ?? 0, A.PieceChoices.Count()) && To.Count <= Most);
+                () => To.Count >= Least && To.Count <= Most);
             foreach (var button in base.Buttons()) yield return button;
         }
     }

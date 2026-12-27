@@ -210,6 +210,8 @@ namespace JaggedEar.Core.Strings
             D("game.no_continue", "cannot go on yet. {0}"),
             D("game.no_undo", "nothing to undo"),
             D("game.undone", "undone"),
+            // {0} = the lands or pieces the tutorial lights up.
+            D("tutorial.shown", "Highlighted: {0}."),
             // {0} = a fear card, {1} = the terror level it acts at, {2} = its rules there.
             D("event.fear_card", "{0}, terror level {1}: {2}"),
 
@@ -618,6 +620,28 @@ namespace JaggedEar.Core.Strings
             D("deck.fear.discard", "{0} fear cards discarded"),
             D("deck.event", "events: {0} in the deck"),
             D("deck.event.discard", "{0} events discarded"),
+            // What is spoken: the readouts' settings.
+            D("readouts", "What is spoken"),
+            D("readout.nothing", "nothing here has parts to set"),
+            D("readout.reset", "Reset to default"),
+            D("readout.reset_done", "reset"),
+            D("part.speak", "Speak"),
+            D("part.buffer", "In the buffer"),
+            D("part.shorten", "In short"),
+            D("part.earlier", "Move earlier"),
+            D("part.later", "Move later"),
+            D("part.first", "first"),
+            // {0} = the part it now follows.
+            D("part.after", "after {0}"),
+            D("part.spoken", "spoken"),
+            D("part.buffer_only", "buffer only"),
+            D("part.not_in_buffer", "not in the buffer"),
+            D("part.hidden", "hidden"),
+            D("part.short", "in short"),
+            D("bind.mod.readout", "Set what is spoken of this"),
+            D("land.invader", "1 invader"),
+            D("land.invaders", "{0} invaders"),
+            D("spirit.plays_left", "{0} card plays left"),
         };
 
         private static readonly Dictionary<string, string> _defaults = BuildDefaults();

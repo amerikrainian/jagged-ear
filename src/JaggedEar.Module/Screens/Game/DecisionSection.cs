@@ -47,8 +47,13 @@ namespace JaggedEar.Module.Screens.Game
                 if (_idleSince == null) _idleSince = UnityEngine.Time.unscaledTime;
                 b.AddItem(ControlId.Structural("choice:none"), UI.GameNodes.Text(Idle));
             }
+            // Said as it came, and here to be read again: last, as what is asked comes first.
+            if (TutorialScreen.Instruction != null) b.SetRegion("tutorial").AddItem(ControlId.Structural("guide"), UI.GameNodes.Text(() => TutorialScreen.Instruction));
             if (open.Count > 0) b.PopContext();
         }
+
+        /// <summary>Back at the table from a popup: nothing asked yet is again no news.</summary>
+        public void Returned() => _idleSince = null;
 
         // Between any two choices the game asks nothing for a moment: that is not worth a word.
         private string Idle() => UnityEngine.Time.unscaledTime - _idleSince < 1f ? null : Interop.Live.Gc?.StateController?.Title;

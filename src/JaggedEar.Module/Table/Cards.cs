@@ -32,18 +32,23 @@ namespace JaggedEar.Module.Table
             return text.Length > 0 ? text : null;
         }
 
+        /// <summary>How far a power reaches and from where: "range 1 from sacred site"; null for none.</summary>
+        private static string Range(PowerController power)
+        {
+            if (!power.RangeDistance.HasValue) return null;
+            string range = power.RangeSecondary.HasValue ? Strings.F("power.range_two", power.RangeDistance, power.RangeSecondary) : Strings.F("power.range", power.RangeDistance);
+            string from = power.RangeLandTypes != null && power.RangeLandTypes.Any()
+                ? string.Join(" or ", power.RangeLandTypes.Select(t => Strings.Get("land." + t.ToString().ToLowerInvariant()))) + (power.RangeSacredSite ? " " + Strings.Get("land.sacred_site") : "")
+                : power.RangeSacredSite ? Strings.Get("land.sacred_site") : null;
+            return from != null ? Strings.F("power.range_from", range, from) : range;
+        }
+
         /// <summary>A power's range and target: "range 1 from sacred site, land with dahan".</summary>
         public static string Reach(PowerController power)
         {
             var parts = new List<string>();
-            if (power.RangeDistance.HasValue)
-            {
-                string range = power.RangeSecondary.HasValue ? Strings.F("power.range_two", power.RangeDistance, power.RangeSecondary) : Strings.F("power.range", power.RangeDistance);
-                string from = power.RangeLandTypes != null && power.RangeLandTypes.Any()
-                    ? string.Join(" or ", power.RangeLandTypes.Select(t => Strings.Get("land." + t.ToString().ToLowerInvariant()))) + (power.RangeSacredSite ? " " + Strings.Get("land.sacred_site") : "")
-                    : power.RangeSacredSite ? Strings.Get("land.sacred_site") : null;
-                parts.Add(from != null ? Strings.F("power.range_from", range, from) : range);
-            }
+            string range = Range(power);
+            if (range != null) parts.Add(range);
             string target = power.GetTargetType().ToString();
             if (target == nameof(TargetType.AnotherSpirit) && (power.GameController?.IsSoloMode ?? false)) target = nameof(TargetType.AnySpirit);
             parts.Add(Targets.Words(target));
@@ -104,13 +109,13 @@ namespace JaggedEar.Module.Table
             {
                 new Fact("name", () => card.Title),
                 new Fact("state", state ?? (() => null)),
-                new Fact("cost", () => Strings.F("card.cost", card.EnergyCost)),
+                new Fact("cost", () => Strings.F("card.cost", card.EnergyCost)) { Short = () => card.EnergyCost.ToString() },
                 new Fact("speed", () => Speed(power)),
                 new Fact("elements", () => Elements(card.ElementTypes)),
-                new Fact("reach", () => Reach(power)),
+                new Fact("reach", () => Reach(power)) { Short = () => Range(power) },
                 new Fact("type", () => Strings.Get("card." + card.PowerType.ToString().ToLowerInvariant())),
                 new Fact("effect", () => Effect(power)) { OwnLine = true },
-                new Fact("thresholds", () => Thresholds(power)) { OwnLine = true },
+                new Fact("thresholds", () => Thresholds(power)) { OwnLine = true, Short = () => MetCount(power) },
             };
         }
 
@@ -120,9 +125,9 @@ namespace JaggedEar.Module.Table
             new Fact("state", state ?? (() => null)),
             new Fact("speed", () => Speed(power)),
             new Fact("met", () => MetCount(power)),
-            new Fact("reach", () => Reach(power)),
+            new Fact("reach", () => Reach(power)) { Short = () => Range(power) },
             new Fact("effect", () => Effect(power)) { OwnLine = true },
-            new Fact("thresholds", () => Thresholds(power)) { OwnLine = true },
+            new Fact("thresholds", () => Thresholds(power)) { OwnLine = true, Short = () => MetCount(power) },
         };
 
         /// <summary>Any other card: its title, then its rules.</summary>
