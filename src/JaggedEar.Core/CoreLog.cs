@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace JaggedEar.Core
 {
@@ -11,5 +12,13 @@ namespace JaggedEar.Core
         public static Action<string> Info = _ => { };
         public static Action<string> Warning = _ => { };
         public static Action<string> Error = _ => { };
+
+        private static readonly HashSet<string> _said = new HashSet<string>();
+
+        /// <summary>An error met again on every frame, logged the first time.</summary>
+        public static void Once(string error)
+        {
+            if (_said.Add(error)) Error(error);
+        }
     }
 }

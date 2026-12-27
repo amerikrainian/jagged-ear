@@ -133,6 +133,8 @@ namespace JaggedEar.Module
             ScreenManager.Register(new GenericScreen());
             ScreenManager.Register(new MainMenuScreen());
             ScreenManager.Register(new MainMenuPopupScreen());
+            ScreenManager.Register(new NewGameScreen());
+            ScreenManager.Register(new NewGamePopupScreen());
             ScreenManager.Register(new Screens.Game.GameScreen());
             ScreenManager.Register(new Screens.Game.GamePopupScreen());
             ScreenManager.Register(new ModMenuScreen());

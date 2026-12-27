@@ -60,12 +60,12 @@ namespace JaggedEar.Module.Screens.Game
             b.PopContext();
         }
 
-        private static void Pile(GraphBuilder b, string name, LocationController place)
+        public static void Pile(GraphBuilder b, string name, LocationController place, bool live = true)
         {
             var cards = place?.CardControllers.ToList() ?? new List<CardController>();
             b.SetRegion(name).PushContext(Strings.F("cards.pile", Strings.Get(name), cards.Count));
             if (cards.Count == 0) b.AddItem(ControlId.Structural(name + ":none"), GameNodes.Text(() => Strings.Get("cards.none")));
-            foreach (var card in cards) b.AddItem(ControlId.Structural(name + ":" + card.Identifier + card.InstanceIdentifier), Thing(card));
+            foreach (var card in cards) b.AddItem(ControlId.Structural(name + ":" + card.Identifier + card.InstanceIdentifier), live ? Thing(card) : Nodes.Of(card));
             b.PopContext();
         }
 
@@ -92,14 +92,18 @@ namespace JaggedEar.Module.Screens.Game
 
         public override void Build(GraphBuilder b)
         {
-            var s = Seat.Spirit;
-            if (s == null) return;
+            if (Seat.Spirit != null) Sheet(b, Seat.Spirit);
+        }
+
+        /// <summary>A spirit's panel, at the table or before a game: <paramref name="live"/> powers are there to use.</summary>
+        public static void Sheet(GraphBuilder b, SpiritController s, bool live = true)
+        {
             b.BeginStop(Stop).PushContext(s.TitleWithAspect, positions: false);
             b.SetRegion("status");
             Line(b, "energy", () => Spirits.Energy(s));
             Line(b, "plays", () => Spirits.Plays(s));
             Line(b, "elements", () => Spirits.ElementLine(s));
-            Section(b, "spirit.innate", s.InnatePowerControllers.Select(p => new KeyValuePair<string, NodeVtable>(p.Identifier, CardsSection.Thing(p))));
+            Section(b, "spirit.innate", s.InnatePowerControllers.Select(p => new KeyValuePair<string, NodeVtable>(p.Identifier, live ? CardsSection.Thing(p) : Nodes.Of(p))));
             Section(b, "spirit.rules", s.SpecialRuleControllers.Where(r => r.SpecialRule.Title != null).Select(r => new KeyValuePair<string, NodeVtable>(r.Identifier, Rule(r))));
             Section(b, "spirit.growth", s.AllGrowthGroupControllers.Select(g => new KeyValuePair<string, NodeVtable>(g.Identifier, Growth(g))));
             foreach (var track in s.PresenceTrackNodeControllers.GroupBy(Spirits.Track))

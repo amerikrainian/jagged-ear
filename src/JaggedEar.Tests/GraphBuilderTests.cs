@@ -282,8 +282,9 @@ namespace JaggedEar.Tests
         {
             Assert.Null(new GraphBuilder().Build()); // empty = closed
 
-            var dup = new GraphBuilder().AddItem(Id("a"), Vt("A"));
-            Assert.Throws<InvalidOperationException>(() => dup.AddItem(Id("a"), Vt("A2")));
+            // Two controls of one id are both kept, told apart: a screen that would not build is silent.
+            var dup = new GraphBuilder().AddItem(Id("a"), Vt("A")).AddItem(Id("a"), Vt("A2")).Build();
+            Assert.Equal(2, dup.Order.Count);
 
             Assert.Throws<ArgumentException>(() => new GraphBuilder().AddItem(Id("x"), new NodeVtable()));
         }

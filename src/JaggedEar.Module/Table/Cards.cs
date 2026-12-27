@@ -198,13 +198,14 @@ namespace JaggedEar.Module.Table
             return string.Join("\n", lines);
         }
 
-        private static string Adversary(AdversaryController a)
+        /// <summary>An adversary's rules: the levels in force, or every one to choose among.</summary>
+        public static string Adversary(AdversaryController a, bool all = false)
         {
             var lines = new List<string>();
             if (!string.IsNullOrEmpty(a.AdditionalLossConditionTitle)) lines.Add(a.AdditionalLossConditionTitle + ": " + a.DynamicAdditionalLossCondition);
             if (!string.IsNullOrEmpty(a.StageIIEscalationTitle)) lines.Add(a.StageIIEscalationTitle + ": " + a.DynamicStageIIEscalationBody);
             foreach (var level in a.AdversaryLevelControllers)
-                if (a.Level == null || level.LevelNumber <= a.Level) lines.Add(Strings.F("adversary.level", level.LevelNumber, level.GameEffectTitle, level.GameEffectBody));
+                if (all || a.Level == null || level.LevelNumber <= a.Level) lines.Add(Strings.F("adversary.level", level.LevelNumber, level.GameEffectTitle, level.GameEffectBody));
             return string.Join("\n", lines);
         }
 

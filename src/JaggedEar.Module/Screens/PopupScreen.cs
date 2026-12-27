@@ -25,9 +25,12 @@ namespace JaggedEar.Module.Screens
         {
             b.PushContext(null, Strings.RoleDialog);
             foreach (var c in WidgetWalk.In(Popup()))
-                b.AddItem(ControlId.Structural("popup:" + c.GetInstanceID()), WidgetNodes.For(c));
+                b.AddItem(ControlId.Structural("popup:" + c.GetInstanceID()), Node(c));
             b.PopContext();
         }
+
+        /// <summary>The node of one of its widgets.</summary>
+        protected virtual NodeVtable Node(Component c) => WidgetNodes.For(c);
 
         public override IEnumerable<ElementAction> GetActions()
         {

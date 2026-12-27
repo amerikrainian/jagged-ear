@@ -94,8 +94,12 @@ namespace JaggedEar.Core.UI
                 // at rest, and until a render there is no focused node for a key to act on.
                 _lastIdleRender = int.MinValue / 2;
                 _returnTo = null;
-                _pendingFocus = null;
-                _pendingStop = null;
+                // What a child's choice asked of this screen, as it closed, stands.
+                if (!childReturn)
+                {
+                    _pendingFocus = null;
+                    _pendingStop = null;
+                }
                 _liveKey = null;
             }
             _graph = screen != null ? new KeyGraph(() => BuildRender(screen), _state) : null;
@@ -190,8 +194,19 @@ namespace JaggedEar.Core.UI
         private GraphRender BuildRender(Screens.Screen screen)
         {
             var b = new GraphBuilder(_state.Expanded); // groups consult the persistent expansion set
-            screen.Build(b);
-            return b.Build();
+            try
+            {
+                screen.Build(b);
+                return b.Build();
+            }
+            catch (Exception e)
+            {
+                // Said aloud: a screen that went quiet would tell the player nothing.
+                CoreLog.Once("screen " + screen.Key + " failed to build: " + e);
+                var failed = new GraphBuilder(_state.Expanded);
+                failed.AddItem(ControlId.Structural("failed"), new NodeVtable { Announcements = new[] { NodeAnnouncement.Static(Strings.Strings.Get("error.screen")) } });
+                return failed.Build();
+            }
         }
 
         public override void Blur()

@@ -12,7 +12,7 @@ namespace JaggedEar.Contracts
     {
         private static readonly Regex RichTags = new Regex("<[^>]+>", RegexOptions.Compiled);
         // A line break (with surrounding whitespace) after text that does not already end a sentence.
-        private static readonly Regex BreakAfterText = new Regex("(?<=[^\\s.!?,:;])\\s*[\\r\\n]+\\s*", RegexOptions.Compiled);
+        private static readonly Regex BreakAfterText = new Regex("(?<=[^\\s.!?,:;])\\s*[\\r\\n]+\\s*(?![a-z\\s])", RegexOptions.Compiled);
         // Any remaining line break (after sentence punctuation, where the pause already exists).
         private static readonly Regex LineBreak = new Regex("\\s*[\\r\\n]+\\s*", RegexOptions.Compiled);
         private static readonly Regex Whitespace = new Regex("\\s+", RegexOptions.Compiled);

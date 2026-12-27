@@ -87,7 +87,10 @@ namespace JaggedEar.Core.Screens
         {
             // Screen-change announcement (never interrupt). The Navigator separately announces the
             // focused element within the screen.
-            if (!string.IsNullOrEmpty(ScreenName) && Navigation.FocusActive())
+            // Back from a list of its own, the player never left it.
+            bool returned = _fromChild;
+            _fromChild = false;
+            if (!returned && !string.IsNullOrEmpty(ScreenName) && Navigation.FocusActive())
                 Speech.Say(ScreenName);
         }
 
@@ -136,6 +139,9 @@ namespace JaggedEar.Core.Screens
             Navigation.ScreenClosed(child); // while ParentScreen is still set: the navigator reads it
             child.ParentScreen = null;
             ActiveChild = null;
+            _fromChild = true;
         }
+
+        private bool _fromChild;
     }
 }

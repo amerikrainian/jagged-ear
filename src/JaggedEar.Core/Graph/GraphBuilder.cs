@@ -338,7 +338,13 @@ namespace JaggedEar.Core.Graph
             if (id == null) throw new ArgumentNullException(nameof(id));
             if (vtable == null || vtable.Announcements == null || vtable.Announcements.Count == 0)
                 throw new ArgumentException("A control must have at least one announcement", nameof(vtable));
-            if (!_ids.Add(id)) throw new InvalidOperationException("Duplicate control id: " + id);
+            // Two controls under one id would lose the player's place between them, but a screen that will
+            // not build is one they cannot hear at all: the later one is told apart, and the log says so.
+            if (!_ids.Add(id))
+            {
+                CoreLog.Once("Duplicate control id: " + id);
+                for (int n = 2; !_ids.Add(id = ControlId.Structural(id.StructuralKey + "#" + n)); n++) { }
+            }
             var node = new GraphNode
             {
                 Id = id,

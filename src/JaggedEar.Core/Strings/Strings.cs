@@ -79,6 +79,8 @@ namespace JaggedEar.Core.Strings
 
             // Type-ahead search. {0} = the typed text.
             D("search.no_match", "no match for {0}"),
+            // Said in place of a screen the mod failed to read.
+            D("error.screen", "This screen could not be read. The log has the error."),
             D("search.cleared", "search cleared"),
 
             // Input action labels (for a key-help reader). Short imperative phrases.
@@ -534,6 +536,52 @@ namespace JaggedEar.Core.Strings
             D("bind.jump.cards", "Jump to the cards"),
             D("bind.jump.spirit", "Jump to the spirit"),
             D("bind.jump.invaders", "Jump to the invaders"),
+            // Setting up a game.
+            D("screen.new_game", "New game"),
+            D("setup.island", "Island"),
+            D("setup.add_board", "Add a board"),
+            D("setup.default_layout", "Join the boards the usual way"),
+            // {0} = the game's name for the order.
+            D("setup.sort", "Spirits in order: {0}"),
+            D("setup.board_warning", "These boards are not recommended together"),
+            D("setup.challenge", "Challenge"),
+            D("setup.adversary", "Adversary"),
+            D("setup.supporting", "Supporting adversary"),
+            D("setup.scenario", "Scenario"),
+            D("setup.level", "Level"),
+            D("setup.base_level", "base"),
+            D("setup.none", "none"),
+            D("setup.reduced", "reduced by the play options"),
+            D("setup.start", "Start game"),
+            D("setup.no_spirit", "no spirit"),
+            D("setup.progression_on", "power progression"),
+            D("setup.progression_use", "Use power progression"),
+            D("setup.progression_stop", "Stop using power progression"),
+            D("setup.read_spirit", "Read this spirit"),
+            D("setup.change_spirit", "Change spirit"),
+            D("setup.choose_spirit", "Choose a spirit"),
+            D("setup.aspect", "Aspect"),
+            D("setup.no_aspect", "no aspect"),
+            D("setup.move", "Join elsewhere"),
+            D("setup.rotate", "Rotate"),
+            D("setup.remove", "Remove this board"),
+            D("setup.spirit_for", "Spirit for {0}"),
+            D("setup.swap", "changes places, {0}"),
+            D("setup.needs", "needs {0}"),
+            D("setup.needs_expansion", "needs an expansion"),
+            D("setup.expansion", "an expansion"),
+            D("setup.no_join", "no way to join it there"),
+            D("setup.join", "Join {0} by"),
+            D("setup.also", "also {0}"),
+            // {0} = a side, {1} = its lands' numbers.
+            D("board.side_lands", "{0}, lands {1}"),
+
+            // A spirit read outside a game.
+            D("sheet.about", "About"),
+            D("sheet.complexity", "{0} complexity"),
+            D("sheet.strengths", "out of 100: offense {0}, control {1}, fear {2}, defense {3}, utility {4}"),
+            D("sheet.play_style", "Play style: {0}"),
+            D("sheet.setup", "Setup: {0}"),
         };
 
         private static readonly Dictionary<string, string> _defaults = BuildDefaults();

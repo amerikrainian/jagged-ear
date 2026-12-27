@@ -16,6 +16,8 @@ namespace JaggedEar.Core.Screens
         public string Detail;
         public bool Enabled = true;
         public Action OnSelect;
+        /// <summary>More lines about it for the control buffer, or null.</summary>
+        public Func<IEnumerable<string>> Details;
         /// <summary>The caption of the horizontal row this option belongs to, or null for a line of its
         /// own: consecutive options with one caption form a row ("Logan, Warrior, rank C": the hero,
         /// then "slot 1", "slot 2"), Up/Down keeping the column between rows, the caption spoken when
@@ -110,6 +112,7 @@ namespace JaggedEar.Core.Screens
                         new NodeAnnouncement(() => option.Enabled ? null : Strings.StateDisabled, kind: AnnouncementKinds.Enabled),
                     },
                     SearchText = () => option.Label,
+                    Details = option.Details,
                     OnActivate = () =>
                     {
                         if (!option.Enabled) return;

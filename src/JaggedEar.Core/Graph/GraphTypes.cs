@@ -68,9 +68,20 @@ namespace JaggedEar.Core.Graph
 
         public NodeAnnouncement(Func<string> text, bool live = false, string kind = null)
         {
-            Text = text;
+            Text = text == null ? null : (Func<string>)(() => Read(text));
             Live = live;
             Kind = kind;
+        }
+
+        // A part whose game object has gone since the node was built says nothing; the rest is still read.
+        private static string Read(Func<string> text)
+        {
+            try { return text(); }
+            catch (Exception e)
+            {
+                CoreLog.Once("a node's text failed: " + e);
+                return null;
+            }
         }
 
         public static NodeAnnouncement Static(string text) => new NodeAnnouncement(() => text);
