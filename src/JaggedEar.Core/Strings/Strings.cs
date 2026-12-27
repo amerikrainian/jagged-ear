@@ -601,6 +601,8 @@ namespace JaggedEar.Core.Strings
             D("screen.card_library", "Card Library"),
             D("screen.credits", "Credits"),
             D("screen.options", "Options"),
+            D("help_page.picture", "Picture: {0}"),
+            D("cost.is", "cost {0}"),
             D("help_page.next", "Next page"),
             D("help_page.previous", "Previous page"),
             D("help_page.sections", "Sections"),

@@ -85,6 +85,36 @@ namespace JaggedEar.Module.Screens
         }
     }
 
+    /// <summary>A table by its rows, the first the headers, read as a screen reader reads one.</summary>
+    internal static class Tables
+    {
+        public static void Build(GraphBuilder b, string key, List<string[]> rows)
+        {
+            b.PushContext(null, Strings.Get("role.table"), positions: false);
+            for (int row = 1; row <= rows.Count; row++)
+            {
+                b.StartRow(key, edges: true);
+                for (int column = 1; column <= rows[row - 1].Length; column++)
+                {
+                    string content = rows[row - 1][column - 1];
+                    b.AddItem(ControlId.Structural(key + ":" + row + ":" + column), new NodeVtable
+                    {
+                        Announcements = new[] { GameNodes.LabelPart(() => content) },
+                        SearchText = () => content,
+                        Cell = new TableCell
+                        {
+                            Table = key, Row = row, Column = column,
+                            RowHeader = row > 1 && column > 1 ? rows[row - 1][0] : null,
+                            ColumnHeader = row > 1 && column <= rows[0].Length ? rows[0][column - 1] : null,
+                        },
+                    });
+                }
+                b.EndRow();
+            }
+            b.PopContext();
+        }
+    }
+
     /// <summary>The game's statistics table, header row and all, read as a screen reader reads a table.</summary>
     internal static class StatisticsRows
     {
@@ -94,29 +124,9 @@ namespace JaggedEar.Module.Screens
             var cells = Cells(panel.Grid.transform);
             int columns = heads.Count;
             if (panel.IsLoading || columns < 2) { b.AddItem(ControlId.Structural("stats:loading"), GameNodes.Text(() => Strings.Get("stats.loading"))); return; }
-            int rows = cells.Count / columns + 1;
-            b.PushContext(null, Strings.Get("role.table"), positions: false);
-            for (int row = 1; row <= rows; row++)
-            {
-                b.StartRow("stats", edges: true);
-                for (int column = 1; column <= columns; column++)
-                {
-                    string content = row == 1 ? heads[column - 1] : cells[(row - 2) * columns + column - 1];
-                    b.AddItem(ControlId.Structural("stats:" + row + ":" + column), new NodeVtable
-                    {
-                        Announcements = new[] { GameNodes.LabelPart(() => content) },
-                        SearchText = () => content,
-                        Cell = new TableCell
-                        {
-                            Table = "stats", Row = row, Column = column,
-                            RowHeader = row > 1 && column > 1 ? cells[(row - 2) * columns] : null,
-                            ColumnHeader = row > 1 ? heads[column - 1] : null,
-                        },
-                    });
-                }
-                b.EndRow();
-            }
-            b.PopContext();
+            var rows = new List<string[]> { heads.ToArray() };
+            for (int at = 0; at + columns <= cells.Count; at += columns) rows.Add(cells.GetRange(at, columns).ToArray());
+            Tables.Build(b, "stats", rows);
         }
 
         // The rows of a table filled again are only destroyed at the frame's end.
@@ -165,7 +175,13 @@ namespace JaggedEar.Module.Screens
             }
             b.EndRow().PopContext();
             b.PushContext(view.PageNumberLabel.text, positions: false); // as set: what is drawn is a frame behind
-            Paragraphs(b, "page:" + id, WidgetWalk.Texts(view.ScrollView.content).SelectMany(t => (t.text ?? "").Split('\n')).Where(t => !string.IsNullOrWhiteSpace(Regex.Replace(t, "<[^>]*>", ""))));
+            int i = 0;
+            foreach (var item in HelpPageReader.Read(view.ScrollView.content))
+            {
+                string key = "page:" + id + ":" + i++, text = item.Line;
+                if (item.Table != null) Tables.Build(b, key, item.Table);
+                else b.AddItem(ControlId.Structural(key), GameNodes.Text(() => text));
+            }
             b.AddItem(ControlId.Structural("page:next"), GameNodes.Button(() => Strings.Get("help_page.next"), view.ShowNextPage));
             b.AddItem(ControlId.Structural("page:previous"), GameNodes.Button(() => Strings.Get("help_page.previous"), view.ShowPreviousPage));
             b.PopContext();
