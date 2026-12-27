@@ -21,6 +21,9 @@ namespace JaggedEar.Module.Decisions
         public Func<string> State;
         /// <summary>Whether the state is said ahead of all else: what is selected, among many that may be.</summary>
         public bool StateFirst;
+        /// <summary>Whether Enter turns the state on or off, so that it is read back; so it is wherever Left
+        /// and Right change it. Any other state only describes ("hand", "1 energy").</summary>
+        public bool Toggles;
         public Func<IEnumerable<string>> Details;
         public Func<bool> Enabled;
         /// <summary>Whether it is only listed for what it is, not to be taken now: said ahead of its label.</summary>
@@ -59,7 +62,7 @@ namespace JaggedEar.Module.Decisions
             if (Unavailable) vt.OnActivate = () => Core.Speech.Say(Core.Strings.Strings.Get("growth.unusable"), interrupt: true);
             vt.OnAdjust = Adjust;
             vt.OnSecondary = Clear == null ? Clear : () => { Clear(); Core.Speech.Say(vt.StateText?.Invoke(), interrupt: true); };
-            vt.StateText = State == null || Adjust == null ? State : () => { string now = State(); return string.IsNullOrEmpty(now) ? Core.Strings.Strings.Get("choice.none") : now; };
+            vt.StateText = Unavailable || State == null || (Adjust == null && !Toggles) ? null : Adjust == null ? State : () => { string now = State(); return string.IsNullOrEmpty(now) ? Core.Strings.Strings.Get("choice.none") : now; };
             return vt;
         }
 

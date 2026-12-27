@@ -347,7 +347,7 @@ namespace JaggedEar.Module.Decisions
                 var v = view;
                 var choice = Choice.Of(v.Location, () => V.ClickedLand(A, v),
                     () => V._selectedLands.Contains(v.Location as LandController) ? Strings.StateSelected : null);
-                choice.StateFirst = true;
+                choice.StateFirst = choice.Toggles = true;
                 yield return choice;
             }
         }

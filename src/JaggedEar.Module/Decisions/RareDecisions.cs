@@ -38,7 +38,7 @@ namespace JaggedEar.Module.Decisions
             Subject = piece,
             Land = piece.NativeOwnerIslandLocation,
             Label = () => Strings.F("decision.counts_as", At(Pieces.Name(piece), piece.NativeOwnerIslandLocation, piece), Strings.Has("piece." + noun) ? Strings.Get("piece." + noun) : noun),
-            State = () => on() ? Strings.StateOn : Strings.StateOff,
+            State = () => on() ? Strings.StateOn : Strings.StateOff, Toggles = true,
             Take = () => set(!on()),
         };
 
