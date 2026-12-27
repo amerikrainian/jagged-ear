@@ -63,6 +63,9 @@ namespace JaggedEar.Core.Graph
         /// buffer keeps in full).</summary>
         public bool Buffered = true;
 
+        /// <summary>Whether the part is a buffer line of its own, after the head line (a card's rules text).</summary>
+        public bool OwnLine;
+
         public NodeAnnouncement(Func<string> text, bool live = false, string kind = null)
         {
             Text = text;

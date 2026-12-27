@@ -39,7 +39,7 @@ namespace JaggedEar.Core.Buffers
                 if (string.IsNullOrWhiteSpace(text)) continue;
                 if (ownRole) roles.Add(text);
                 else if (part.Kind == AnnouncementKinds.Review) review.Add(text);
-                else if (part.Kind == AnnouncementKinds.Tooltip) details.Add(text);
+                else if (part.OwnLine || part.Kind == AnnouncementKinds.Tooltip) details.Add(text);
                 else head.Add(text);
             }
             head.AddRange(roles);

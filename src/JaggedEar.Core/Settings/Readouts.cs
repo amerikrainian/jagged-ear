@@ -12,12 +12,15 @@ namespace JaggedEar.Core.Settings
         public string Part;
         public Func<string> Text;
         public bool Live;
+        /// <summary>Whether the fact is a line of its own in the buffer, not part of the head line.</summary>
+        public bool OwnLine;
 
         public Fact(string part, Func<string> text, bool live = false)
         {
             Part = part;
             Text = text;
             Live = live;
+            OwnLine = false;
         }
     }
 
@@ -115,7 +118,7 @@ namespace JaggedEar.Core.Settings
             foreach (string part in Order)
             {
                 if (!byPart.TryGetValue(part, out var fact)) continue;
-                list.Add(new NodeAnnouncement(fact.Text, fact.Live, Key + "." + part) { Spoken = Speaks(part), Buffered = Buffers(part) });
+                list.Add(new NodeAnnouncement(fact.Text, fact.Live, Key + "." + part) { Spoken = Speaks(part), Buffered = Buffers(part), OwnLine = fact.OwnLine });
             }
             return list;
         }

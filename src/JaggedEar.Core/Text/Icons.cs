@@ -48,8 +48,10 @@ namespace JaggedEar.Core.Text
             if (string.IsNullOrEmpty(text) || (text.IndexOf('{') < 0 && text.IndexOf('<') < 0)) return text;
             var sb = new StringBuilder(text.Length + 16);
             int at = 0;
+            bool many = false; // whether the last icon stood after a number: "3 {Explorer}/{Town}" counts both
             foreach (Match m in Token.Matches(text))
             {
+                bool alike = many && m.Index - at == 1 && text[at] == '/';
                 sb.Append(text, at, m.Index - at);
                 at = m.Index + m.Length;
                 string name = m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value;
@@ -58,7 +60,8 @@ namespace JaggedEar.Core.Text
                 if (word == "\n") { sb.Append(word); continue; }
                 if (word.Length == 0) continue;
                 var before = NumberBefore.Match(Layout.Replace(sb.ToString(), ""));
-                if (before.Success && before.Groups[1].Value != "1") word = Plural(word);
+                many = alike || (before.Success && before.Groups[1].Value != "1");
+                if (many) word = Plural(word);
                 if (sb.Length > 0 && NeedsSpace(sb[sb.Length - 1])) sb.Append(' ');
                 sb.Append(word);
                 if (at < text.Length && (char.IsLetterOrDigit(text[at]) || text[at] == '{' || StartsSprite(text, at))) sb.Append(' ');

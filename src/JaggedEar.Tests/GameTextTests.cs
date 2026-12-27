@@ -12,7 +12,7 @@ namespace JaggedEar.Tests
     {
         [Theory]
         [InlineData("Gather 1 {Dahan}.", "Gather 1 dahan.")]
-        [InlineData("1 Damage to 2 {Town}/{City}.", "1 Damage to 2 towns/city.")]
+        [InlineData("1 Damage to 2 {Town}/{City}.", "1 Damage to 2 towns/cities.")]
         [InlineData("Destroy 3{Explorer}", "Destroy 3 explorers")]
         [InlineData("Spend {Sun}{Sun}{Plant}", "Spend sun sun plant")]
         [InlineData("a land with your {SacredSite}, or", "a land with your sacred site, or")]
@@ -21,6 +21,8 @@ namespace JaggedEar.Tests
         [InlineData("x{BR}y", "x\ny")]
         [InlineData("2<sprite name=\"Water\" color=#FFFFFF>", "2 water")]
         [InlineData("<b>Plain</b>", "<b>Plain</b>")]
+        [InlineData("Push up to 3 {Explorer}/{Town}.", "Push up to 3 explorers/towns.")]
+        [InlineData("1 {Town}/{City}, 2 {Dahan}", "1 town/city, 2 dahan")]
         public void IconsReadAsWords(string text, string words) => Assert.Equal(words, Icons.Words(text));
 
         [Theory]
