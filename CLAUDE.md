@@ -72,7 +72,9 @@ tutorial, end of game, Options, How to Play, Card Library, Statistics, Credits, 
 How to Play's is reworded by those in `Core/Text/RulebookMouse`, line by line, after `RulebookText`.
 Backspace on a power opens its thresholds (`ThresholdScreen`), to skip any for that use.
 Backspace on a board of the New Game screen opens it as the map (`BoardMapScreen`, on the game's `MapSection`
-and `Scanner`); its ways come from the game's board drawings (`Boards.Spot`) and match those in the game but for a pair on the line between two ways here and there.
+and `Scanner`); its ways are those of the game to come, the boards laid out by the game's own code (`Boards.Places`).
+Neighbours are asked for pair by pair (`Lands.Neighbours`), never by `GetAdjacentIslandLocations(null)`: the engine
+caches that answer whoever asks, and its rules would then miss Finder of Paths Unseen's links.
 Dev games can unlock achievements even with reduced difficulty: do not stage a win.
 Untested live for want of the expansions: events, tokens, aspects, archipelago joins, two adversaries,
 Second Wave, `ChooseElements`, `ChoosePieceTypes`, `SetAdjacency`, `AddNewBoard`, element spending.

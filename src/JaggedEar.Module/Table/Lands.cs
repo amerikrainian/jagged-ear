@@ -59,6 +59,7 @@ namespace JaggedEar.Module.Table
                 new Fact("tokens", () => Pieces.List(land.PieceControllersInPlay.Where(p => p is TokenController))),
                 new Fact("defend", () => Defend(land)),
                 new Fact("isolated", () => land.IsIsolated ? Strings.Get("land.isolated") : null),
+                new Fact("linked", () => Linked(land)),
                 new Fact("ravage", () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.ThisTurn)) { Short = () => Forecast(land, InvaderActionType.Ravage, NextOccurrence.ThisTurn, damageOnly: true) },
                 new Fact("build", () => Forecast(land, InvaderActionType.Build, NextOccurrence.ThisTurn)),
                 new Fact("marker", () => land.PlanningIndicator.HasValue ? Strings.F("land.marked", Strings.Get("marker." + land.PlanningIndicator.Value.ToString().ToLowerInvariant())) : null),
@@ -138,15 +139,26 @@ namespace JaggedEar.Module.Table
 
         // ---- the lie of the land ----
 
-        /// <summary>The lands next to one, the oceans on its coast among them: the rules list those from
-        /// the ocean's side alone.</summary>
+        /// <summary>The lands next to one as the board has them, the oceans on its coast among them. Asked pair by
+        /// pair: the game keeps its lists of neighbours whoever they were made for, a spirit's own links in some
+        /// and not in others, and would keep ours for its rules.</summary>
         public static List<IslandLocationController> Neighbours(IslandLocationController land)
+            => All(land.GameController).Where(l => !l.Equals(land) && !(l.IsOcean && land.IsOcean) && land.GameController.AreLandsAdjacent(null, land, l)).ToList();
+
+        /// <summary>The lands a spirit's rule has made next to one though they do not touch (Open the Ways).</summary>
+        private static string Linked(IslandLocationController location)
         {
-            var near = land.GetAdjacentIslandLocations(null).ToList();
-            foreach (var other in All(land.GameController))
-                if (other.IsOcean && !near.Contains(other) && other != land && other.GetAdjacentIslandLocations(null).Contains(land)) near.Add(other);
-            near.RemoveAll(l => l.Equals(land));
-            return near.Distinct().ToList();
+            if (!(location is LandController land)) return null;
+            var linked = new List<string>();
+            var island = land.GameController.IslandController.Island;
+            foreach (var spirit in land.GameController.SpiritControllers.Where(s => s.GetPropertyString("TemporaryAdjacencyKey") != null))
+            {
+                var links = spirit.GetTemporaryAdjacencyMatrixFromProperty();
+                foreach (var other in All(land.GameController).OfType<LandController>())
+                    if (!other.Equals(land) && land.GetAllLandsForController().Any(a => other.GetAllLandsForController().Any(b => links[island.GetLandMatrixIndex(a.Land), island.GetLandMatrixIndex(b.Land)] == true))
+                        && !land.GameController.AreLandsAdjacent(null, land, other)) linked.Add(Name(other));
+            }
+            return linked.Count == 0 ? null : Strings.F("land.linked", string.Join(", ", linked.Distinct()));
         }
 
         /// <summary>Which of the eight ways a land lies from another as drawn, or null when either is not

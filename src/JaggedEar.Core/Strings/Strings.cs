@@ -258,6 +258,8 @@ namespace JaggedEar.Core.Strings
             D("land.sacred_site_of", "sacred site of {0}"),
             D("land.defend", "defend {0}"),
             D("land.isolated", "isolated"),
+            // {0} = lands a spirit has made adjacent though they do not touch.
+            D("land.linked", "linked to {0}"),
             D("land.marked", "marked {0}"),
             D("land.inner", "inner land"),
             D("land.scenario", "scenario land"),
@@ -500,6 +502,7 @@ namespace JaggedEar.Core.Strings
             D("part.tokens", "Tokens"),
             D("part.defend", "Defend"),
             D("part.isolated", "Isolated"),
+            D("part.linked", "Lands a spirit has linked"),
             D("part.ravage", "Ravage this turn"),
             D("part.build", "Build this turn"),
             D("part.marker", "Your marker"),

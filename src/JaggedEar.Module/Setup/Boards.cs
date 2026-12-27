@@ -91,47 +91,108 @@ namespace JaggedEar.Module.Setup
             return new GameController(game).IslandController;
         }
 
-        // A board is one picture here; the game's own drawing knows its lands, which never move on their
-        // board. The ways must be those of the game to come: its 3D island is seen from behind the model, at a
-        // slant of 45 degrees, its 2D one flat. The scales are the distance between joined boards here to theirs.
-        private const float Scale2D = 0.18f, Scale3D = 17.36f, Slant = 0.7071f;
-        // Thematic boards lie further apart in a game (IslandView.ThematicMapFactor), and not here: as measured.
-        private const float Thematic2D = 1.257f, Thematic3D = 1.242f;
-        private static readonly Dictionary<string, Vector2[]> _centers = new Dictionary<string, Vector2[]>();
+        // A board is one picture here; the game's own drawing knows its lands, which never move on their board.
+        // The ways must be those of the game to come: its 3D island is seen from behind the model, at a slant
+        // of 45 degrees, its 2D one flat.
+        private const float Slant = 0.7071f;
 
-        /// <summary>Where a land of the New Game screen's is to be seen, its board joined and turned as it is
-        /// there, or null when the game has no drawing of it.</summary>
+        private sealed class Drawing
+        {
+            public Vector2[] Lands;
+            public Vector2[] Offsets;
+            public bool Turns;
+        }
+
+        private static readonly Dictionary<string, Drawing> _drawings = new Dictionary<string, Drawing>();
+        private static string _laid;
+        private static Dictionary<string, Matrix4x4> _places;
+
+        /// <summary>Where a land of the New Game screen's is to be seen once the game is on, or null when the
+        /// game has no drawing of it.</summary>
         public static Vector2? Spot(IslandLocationController location)
         {
             var view = Views.Get<NewGameViewController>();
             if (view == null || !(location is LandController land) || land.NativeOwnerBoard == null) return null;
             bool flat = GameConstants.GetBoardStyle() == BoardStyle.Classic2D;
-            var centers = Centers(land.NativeOwnerBoard.Identifier, flat);
-            if (land.NativeLandNumber >= centers.Length) return null;
-            Vector2 at = centers[land.NativeLandNumber] / (land.NativeOwnerBoard.IsThematic ? flat ? Thematic2D : Thematic3D : 1f);
+            string board = land.NativeOwnerBoard.Identifier;
+            var lands = Drawn(board, flat).Lands;
+            if (land.NativeLandNumber >= lands.Length) return null;
+            Vector2 at = lands[land.NativeLandNumber];
             // Only a board on the island has a place among others.
-            var board = view.IslandView._boardViews.Values.FirstOrDefault(v => v != null && v.IslandBoard == land.NativeOwnerBoard);
-            if (board != null) at = board.transform.localPosition + board.transform.localRotation * at;
-            return flat ? at : new Vector2(at.x, at.y * Slant);
+            var island = view.IslandView._island;
+            if (island != null && land.GameController == island.GameController && Places(island, flat).TryGetValue(board, out var place)) at = place.MultiplyPoint3x4(at);
+            return flat ? at : new Vector2(-at.x, at.y * Slant);
         }
 
-        private static Vector2[] Centers(string board, bool flat)
+        // The boards laid out by the game's own hand (IslandView.PositionAllBoardViews), with the measures of
+        // its island in play, on stand-ins that never wake.
+        private static Dictionary<string, Matrix4x4> Places(IslandController island, bool flat)
+        {
+            var layout = island.Island.BoardLayout;
+            string key = flat + ":" + string.Join(",", island.IslandBoardControllers.Select(b => b.Identifier)) + ":"
+                + (layout == null ? "" : string.Join(",", layout.Select(p => p.Key + "-" + p.Value)));
+            if (key == _laid) return _places;
+            var places = new Dictionary<string, Matrix4x4>();
+            var load = Addressables.LoadAssetAsync<GameObject>(flat ? "IslandView2D" : "IslandView3D");
+            var root = new GameObject("JaggedEar island");
+            try
+            {
+                var like = load.WaitForCompletion().GetComponent<IslandView>();
+                root.SetActive(false);
+                var stand = flat ? root.AddComponent<IslandView2D>() : (IslandView)root.AddComponent<IslandView3D>();
+                stand.IslandBoardParent = root.transform;
+                stand.AdjacentBoardPositions = like.AdjacentBoardPositions;
+                stand.PhonePositionFactor = like.PhonePositionFactor;
+                stand.RotationIncrement = like.RotationIncrement;
+                stand.RotationOffsetAmount = like.RotationOffsetAmount;
+                stand.ThematicMapFactor = like.ThematicMapFactor;
+                stand._island = island;
+                foreach (var board in island.IslandBoardControllers)
+                {
+                    var drawn = Drawn(board.Identifier, flat);
+                    var child = new GameObject(board.Identifier);
+                    child.transform.SetParent(root.transform);
+                    var part = child.AddComponent<IslandBoardView>();
+                    part.AdjacentBoards = new IslandBoardView[4];
+                    part.PositionOffsetBySide = drawn.Offsets;
+                    part.RotateBoardWhenPositioning = drawn.Turns;
+                    stand._boardViews[board] = part;
+                }
+                stand.PositionAllBoardViews(island);
+                // The 2D island is on a canvas, whose units are that much smaller than the measures'.
+                float unit = flat ? 1f / like.DefaultCanvasScale : 1f;
+                foreach (var part in stand._boardViews.Values)
+                    places[part.name] = Matrix4x4.TRS(part.transform.position * unit, part.transform.rotation, Vector3.one);
+            }
+            catch (System.Exception e) { Core.CoreLog.Error("boards: could not be laid out, no ways from one to another: " + e); }
+            finally
+            {
+                Object.Destroy(root);
+                Addressables.Release(load);
+            }
+            _laid = key;
+            return _places = places;
+        }
+
+        private static Drawing Drawn(string board, bool flat)
         {
             string address = (flat ? "Board2D/" : "Board3D/") + board;
-            if (_centers.TryGetValue(address, out var known)) return known;
+            if (_drawings.TryGetValue(address, out var known)) return known;
             var load = Addressables.LoadAssetAsync<GameObject>(address);
             var drawn = load.WaitForCompletion();
             var view = drawn == null ? null : drawn.GetComponent<IslandBoardView>();
+            var drawing = new Drawing { Lands = new Vector2[0], Offsets = new Vector2[0], Turns = true };
             if (view == null) Core.CoreLog.Error("boards: no drawing at " + address + ": no ways between its lands");
-            var centers = view == null ? new Vector2[0] : view.LandViews.Select(l =>
+            else
             {
+                drawing.Offsets = view.PositionOffsetBySide ?? drawing.Offsets;
+                drawing.Turns = view.RotateBoardWhenPositioning;
                 // Not yet awake, a 3D land has no centre of its own to tell.
-                var center = flat ? l.GetCenterLocalPosition() : l.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.center;
-                var at = view.transform.InverseTransformPoint(l.transform.TransformPoint(center));
-                return flat ? new Vector2(at.x, at.y) * Scale2D : new Vector2(-at.x, at.y) * Scale3D;
-            }).ToArray();
+                drawing.Lands = view.LandViews.Select(l => (Vector2)l.transform.TransformPoint(
+                    flat ? l.GetCenterLocalPosition() : l.GetComponentInChildren<MeshFilter>(true).sharedMesh.bounds.center) - (Vector2)view.transform.position).ToArray();
+            }
             Addressables.Release(load);
-            return _centers[address] = centers;
+            return _drawings[address] = drawing;
         }
     }
 }
