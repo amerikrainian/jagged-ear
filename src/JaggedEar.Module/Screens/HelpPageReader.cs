@@ -33,7 +33,15 @@ namespace JaggedEar.Module.Screens
 
         public static List<HelpItem> Read(Transform page)
         {
-            if (page != _page) { _page = page; _since = Time.unscaledTime; _items = null; }
+            if (page != _page)
+            {
+                _page = page;
+                _since = Time.unscaledTime;
+                _items = null;
+                // A page just made has its texts nowhere yet, and the first of them is read at once.
+                Canvas.ForceUpdateCanvases();
+                if (page is RectTransform rect) LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
+            }
             if (_items != null) return _items;
             var items = Items(page);
             if (Time.unscaledTime - _since > 1f) _items = items;
@@ -44,7 +52,7 @@ namespace JaggedEar.Module.Screens
         {
             var items = new List<HelpItem>();
             var done = new HashSet<object>();
-            var texts = WidgetWalk.Texts(page).Where(t => Shown(t, page)).ToList();
+            var texts = WidgetWalk.Texts(page).Where(t => Shown(t, page)).OrderBy(t => t.transform.parent.name.StartsWith("Header") && t.transform.parent.parent == page ? 0 : 1).ToList();
             var definitions = new Dictionary<TMP_Text, TMP_Text>(); // by term
             foreach (var text in texts)
             {
