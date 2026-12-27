@@ -1,0 +1,61 @@
+# JaggedEar: accessibility mod for Spirit Island
+
+Screen-reader mod for blind players of Handelabra's Spirit Island. Speech is the only interface: a silent
+failure is invisible to the player, so every catch logs, and nothing caches game state. The architecture is
+guildrun_access's, by way of monster_traina11y2 (the same Unity and BepInEx 5); what is spoken and how
+follows wildermouth. Look there first for a pattern.
+
+## 1. Scope (user decisions)
+- All of single player: every screen, every mechanic the game has, several spirits at once, joining boards
+  by hand. Online multiplayer is not covered.
+- Speech before sounds. English only: the game has no translation system.
+- Each fact about a land, piece, card or power is to be a named part the player can silence, reorder and
+  reword (wildermouth's `Parts` / `PartOrder`); each event kind has its speak and log toggles.
+- The island: Q W E A D Z X C to the neighbouring land lying that way, a list when several do, Backspace
+  back, S the surroundings; a scanner with categories.
+- Push, gather and damage resolve in a list per decision, identical pieces grouped.
+
+## 2. Game facts
+- Unity 2022.3.62f3, **Mono**. Steam app 1236720. The UI is `MainAssembly.dll`
+  (`Handelabra.SpiritIsland.View`), the rules `SpiritIslandEngine.dll`; both referenced publicized.
+- `game/decompiled/<assembly>` is the reference (gitignored; `tools/python/dump_game.py`). Card, spirit and
+  board data are the JSON files beside the engine's source.
+- A decision is an `Activation` with an `ActivationView`; choices end in `ActivationView.IntendActivation`.
+  Some views do work first (`ContinueActivationView`'s warnings, a power's elements): go through those.
+- `Journal.GetDisplayText` words what happened. Text carries `{Presence}` tokens, drawn as sprites by
+  `TextHelper.ReplaceTemplates`.
+- Each scene has a `ViewController` on a root object; Options is a modal scene over the one beneath.
+- A dialog's panel is itself a Button, to catch clicks (`WidgetWalk.IsBackdrop`).
+- The visible Quit button quits at once; Escape asks first.
+- The developer's account owns the base game alone (2026-12-26): expansion content is untested live.
+
+## 3. Architecture
+- `JaggedEar.Contracts` and the host `JaggedEar`: permanent, a change needs the game closed.
+- `JaggedEar.Core` (engine-free, tested) and `JaggedEar.Module` (game-facing): hot-reloaded as renamed
+  assemblies. No MonoBehaviours in the module; every game event unsubscribed in Dispose.
+- `UI/FocusMode`: silences the game's keys. `PressBack` presses the game's Escape: all its screens share
+  one back stack (`MenuController.ShouldGoBack`).
+- `Interop/Views`: the live view controllers, gathered on scene changes. No scene searches elsewhere, but
+  for `GenericScreen`, the fallback for whatever has no screen yet.
+- `Screens/PopupScreen`: the base for a popup over a screen.
+
+## 4. Build and test
+```
+.\setup-bepinex.ps1                       # once
+dotnet build JaggedEar.slnx               # everything; deploys (game closed)
+dotnet build src/JaggedEar.Module/JaggedEar.Module.csproj    # then dev.py reload
+dotnet test src/JaggedEar.Tests/JaggedEar.Tests.csproj
+uv run --no-project python tools/python/dev.py launch|reload|nav|input|speech|log|gui|eval|kill
+```
+The dev server is on 127.0.0.1:8779, Debug builds only. `/eval` is Mono.CSharp (third_party/monocsharp):
+C# 7.2, private members readable. Read a handler before pressing it through the driver: never Quit, a
+purchase, a link, or anything that writes the player's save or statistics.
+
+## 5. Rules
+- All speech through `Speech.Say`; every mod-authored word in `Core/Strings/Strings.cs`.
+- Never reword rules text. The game's mouse instructions ("Click and drag") become short prompts.
+- Distinguishing word first, no hints, no fluff, never less information.
+- 0 build warnings.
+
+## 6. Screens
+Done: main menu and its popups, mod menu, key help. Everything else reads through `GenericScreen`.
