@@ -2,13 +2,15 @@ using System.Collections.Generic;
 using System.Linq;
 using Handelabra.SpiritIsland.Engine.Controller;
 using Handelabra.SpiritIsland.View;
+using JaggedEar.Core.Screens;
 using JaggedEar.Core.Strings;
 using JaggedEar.Module.Table;
 
 namespace JaggedEar.Module.Decisions
 {
-    /// <summary>Which presence to move, then where to: from the tracks, by what each uncovers; from the
-    /// island, by its land. With one presence to move, only where.</summary>
+    /// <summary>Which presence to place, then where: those on the tracks side by side, by what each uncovers;
+    /// those on the island behind "Reposition on Island", as the game has them. With one presence to move,
+    /// only where.</summary>
     internal sealed class PresenceDecision : Decision
     {
         private MovePresenceActivation A => (MovePresenceActivation)Activation;
@@ -18,20 +20,39 @@ namespace JaggedEar.Module.Decisions
         {
             var movable = A.PresenceChoices.ToList();
             if (movable.Count == 1) return Destinations(movable[0]);
-            var choices = new List<Choice>();
-            foreach (var presence in movable.Where(p => p.NativeOwnerIslandLocation == null).OrderBy(p => Allows(p.Identifier) ? 0 : 1))
+            var choices = movable.Where(p => p.NativeOwnerIslandLocation == null).OrderBy(p => Allows(p.Identifier) ? 0 : 1).Select(p => new Choice
             {
-                var p = presence;
-                if (!Allows(p.Identifier))
-                {
-                    choices.Add(new Choice { Id = p.Identifier, Subject = p, Label = () => Spirits.PresenceAt(p), State = () => Cost(p), Unavailable = true });
-                    continue;
-                }
-                choices.Add(new Choice { Id = p.Identifier, Subject = p, Label = () => Spirits.PresenceAt(p), State = () => Cost(p), Take = () => Aim(p) });
-            }
-            choices.AddRange(PerGroup(movable.Where(p => p.NativeOwnerIslandLocation != null), Aim));
+                Id = p.Identifier, Subject = p, Label = () => Spirits.PresenceToAdd(p), State = () => Cost(p), Take = () => Aim(p),
+                Unavailable = !Allows(p.Identifier), Row = "tracks",
+            }).ToList();
+            var moves = Moves(movable.Where(p => p.NativeOwnerIslandLocation != null)).ToList();
+            if (choices.Count == 0) return moves;
+            // The game's button for it, which it hides where the tutorial wants one presence of all.
+            if (moves.Count > 0 && View.GetRestrictedChoice(Activation) == null)
+                choices.Add(Choice.Button("reposition", () => Strings.Get("presence.reposition"), () => ChoiceSubmenuScreen.Open(Strings.Get("presence.reposition"),
+                    moves.Select(m => new ChoiceOption(m.Label(), m.Take, m.State()) { Unavailable = m.Unavailable }).ToList())));
             return choices;
         }
+
+        // Those on the island, a line for those alike in one land.
+        private IEnumerable<Choice> Moves(IEnumerable<PieceController> pieces)
+        {
+            foreach (var land in pieces.GroupBy(p => p.NativeOwnerIslandLocation).OrderBy(g => Lands.All().IndexOf(g.Key)))
+                foreach (var group in Pieces.Groups(land.OrderBy(p => Allows(p.Identifier) ? 0 : 1)))
+                {
+                    var g = group;
+                    var first = g.Pieces[0];
+                    bool allowed = Allows(first.Identifier);
+                    yield return new Choice
+                    {
+                        Id = first.Identifier, Subject = first, State = () => Cost(first), Take = () => Aim(first), Unavailable = !allowed,
+                        Land = allowed ? land.Key : null,
+                        Label = () => g.Pieces.Count == 1 ? Move(first) : Strings.F("presence.move_one", g.Label, Lands.Name(land.Key)),
+                    };
+                }
+        }
+
+        private static string Move(PieceController presence) => Strings.F("presence.move", Pieces.Name(presence), Lands.Name(presence.NativeOwnerIslandLocation));
 
         private string Cost(PieceController presence)
         {
@@ -41,7 +62,11 @@ namespace JaggedEar.Module.Decisions
 
         private void Aim(PieceController presence)
             => Decisions.Aim.Begin(this, new ActivationViewOf(View), presence.Identifier,
-                () => Strings.F("presence.where", Spirits.PresenceAt(presence)), () => Destinations(presence));
+                () => To(presence), () => Destinations(presence));
+
+        private static string To(PieceController presence)
+            => presence.OwnerLocationController is PresenceTrackNodeController node ? Strings.F("presence.add_to", Strings.Get("track." + Spirits.Track(node)))
+                : Strings.F("presence.move_to", presence.NativeOwnerIslandLocation != null ? Move(presence) : Spirits.PresenceAt(presence));
 
         private IEnumerable<Choice> Destinations(PieceController presence)
         {

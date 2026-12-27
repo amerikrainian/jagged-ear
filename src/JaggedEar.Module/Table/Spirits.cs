@@ -117,6 +117,16 @@ namespace JaggedEar.Module.Table
             return Strings.Get("presence.destroyed");
         }
 
+        /// <summary>A presence on a track as one to place: "energy track, gain 3 energy per turn".</summary>
+        public static string PresenceToAdd(PieceController presence)
+        {
+            if (!(presence.OwnerLocationController is PresenceTrackNodeController node)) return PresenceAt(presence);
+            string space = Space(node) ?? "";
+            // Some spaces are an act already: "gain 2 energy once", "pay 2 energy to gain a power card".
+            bool act = space.StartsWith("gain ", StringComparison.Ordinal) || space.StartsWith("pay ", StringComparison.Ordinal);
+            return Strings.F("track.from", Strings.Get("track." + Track(node)), act ? space : Strings.F("presence.gain", space));
+        }
+
         public static string Flat(string title) => title == null ? "" : System.Text.RegularExpressions.Regex.Replace(title, "\\s+", " ").Trim();
     }
 }

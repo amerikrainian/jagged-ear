@@ -401,7 +401,12 @@ namespace JaggedEar.Core.Strings
             // {0} = the track, {1} = the space.
             D("track.from", "{0} track, {1}"),
             D("presence.destroyed", "destroyed presence"),
-            D("presence.where", "destination for {0}"),
+            D("presence.gain", "gain {0}"),
+            D("presence.add_to", "add presence from {0} track to"),
+            D("presence.reposition", "Reposition on Island"),
+            D("presence.move", "move {0} from {1}"),
+            D("presence.move_one", "move 1 of {0} from {1}"),
+            D("presence.move_to", "{0} to"),
 
             D("blight.healthy", "Healthy island"),
             D("blight.per_board", "blight per board: {0}"),

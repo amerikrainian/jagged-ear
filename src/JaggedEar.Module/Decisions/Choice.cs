@@ -31,6 +31,9 @@ namespace JaggedEar.Module.Decisions
         public Action Take;
         public Action<int, bool> Adjust;
         public Action Clear;
+        /// <summary>What it shares with its neighbours in the list to stand beside them, Left and Right going
+        /// between, or null for a line of its own.</summary>
+        public string Row;
         /// <summary>The land it lies in, for the map: the subject itself, or where the piece stands.</summary>
         public IslandLocationController Land;
 

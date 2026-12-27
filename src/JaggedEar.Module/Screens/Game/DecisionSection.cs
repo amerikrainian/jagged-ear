@@ -40,11 +40,21 @@ namespace JaggedEar.Module.Screens.Game
                 b.SetRegion(asked.Key);
                 if (asked.Key.Length > 0) b.PushContext(asked.Key);
                 foreach (var decision in asked)
+                {
+                    string row = null;
                     foreach (var choice in decision.Choices())
                     {
                         any = true;
+                        if (choice.Row != row)
+                        {
+                            if (row != null) b.EndRow();
+                            row = choice.Row;
+                            if (row != null) b.StartRow();
+                        }
                         b.AddItem(Id(decision, choice), choice.Node());
                     }
+                    if (row != null) b.EndRow();
+                }
                 foreach (var decision in asked) any |= Buttons(b, decision);
                 if (asked.Key.Length > 0) b.PopContext();
             }
