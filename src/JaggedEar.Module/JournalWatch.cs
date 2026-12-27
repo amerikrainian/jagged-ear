@@ -71,13 +71,20 @@ namespace JaggedEar.Module
                     if (_turned.Add(entry)) Card(gc, entry);
                     if (!lines.TryGetValue(entry, out string text)) continue; // held until its effects are in, or folded away
                     _told.Add(entry);
-                    if (entry.IsUndoRelated || string.IsNullOrWhiteSpace(text) || text.StartsWith("<i>Missing")) continue;
+                    if (entry.IsUndoRelated || string.IsNullOrWhiteSpace(text) || text.StartsWith("<i>Missing") || Repeated(gc, entry)) continue;
                     // The guide's words are heard as they are put to the player (TutorialScreen): here for the log.
                     if (entry is TextJournalEntry told && told.TutorialID != null) GameEvents.Events.Add(Screens.Game.TutorialScreen.Text(text));
                     else GameEvents.Raise(Kind(entry), Core.Text.Icons.Words(text));
                 }
             }
         }
+
+        // A power forgotten for one gained is written twice, by itself and with the gain, which has it all
+        // (but for one discarded instead).
+        private static bool Repeated(GameController gc, JournalEntry entry)
+            => entry is MoveCardsJournalEntry move && move.MoveCardReason == Handelabra.SpiritIsland.Engine.MoveCardReason.ForgettingPowerCard
+                && gc.Journal.JournalEntries.SkipWhile(e => e != entry).OfType<GainPowerCardJournalEntry>()
+                    .Any(gain => gain.TurnIndex == entry.TurnIndex && gain.PowerCardForgotten != null && move.CardMovements.Any(m => m.Item1 == gain.PowerCardForgotten && m.Item3.LocationType != Handelabra.SpiritIsland.Engine.LocationType.Discard));
 
         // A card turned up and about to act: its rules, which the game holds up on the screen.
         private static void Card(GameController gc, JournalEntry entry)
