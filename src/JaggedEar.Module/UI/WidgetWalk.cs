@@ -89,6 +89,8 @@ namespace JaggedEar.Module.UI
         private static bool IsBackdrop(Selectable widget)
         {
             if (!(widget is Button)) return false;
+            // Or a wordless picture laid beneath it, for the same clicks.
+            if ((widget.name.Contains("Background") || widget.name.Contains("Blocking")) && widget.GetComponentInChildren<TMP_Text>() == null) return true;
             foreach (var inner in widget.GetComponentsInChildren<Selectable>())
                 if (inner != widget) return true;
             return false;

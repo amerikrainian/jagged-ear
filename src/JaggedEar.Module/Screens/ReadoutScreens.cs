@@ -68,8 +68,11 @@ namespace JaggedEar.Module.Screens
                     },
                     SearchText = () => Readout.PartLabel(p),
                     OnActivate = () => PushChild(new PartScreen(_readout, p)),
-                    OnAdjust = (sign, large) => _readout.Move(p, sign),
-                    StateText = () => Place(p),
+                    OnAdjust = (sign, large) =>
+                    {
+                        _readout.Move(p, sign);
+                        Core.Speech.Say(Place(p), interrupt: true);
+                    },
                 });
             }
             b.AddItem(ControlId.Structural("part:reset"), GameNodes.Button(() => Strings.Get("readout.reset"), () =>
