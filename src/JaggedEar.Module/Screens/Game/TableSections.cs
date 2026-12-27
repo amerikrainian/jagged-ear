@@ -86,7 +86,8 @@ namespace JaggedEar.Module.Screens.Game
         }
     }
 
-    /// <summary>The spirit's panel: its numbers, innate powers, special rules, growth and presence tracks.</summary>
+    /// <summary>The spirit's panel: its numbers, innate powers, special rules, growth and presence tracks,
+    /// each track laid out left to right.</summary>
     internal sealed class SpiritSection : ScreenSection
     {
         public const string Stop = "spirit";
@@ -108,19 +109,21 @@ namespace JaggedEar.Module.Screens.Game
             Section(b, "spirit.rules", s.SpecialRuleControllers.Where(r => r.SpecialRule.Title != null).Select(r => new KeyValuePair<string, NodeVtable>(r.Identifier, Rule(r))));
             Section(b, "spirit.growth", s.AllGrowthGroupControllers.Select(g => new KeyValuePair<string, NodeVtable>(g.Identifier, Growth(g))));
             foreach (var track in s.PresenceTrackNodeControllers.GroupBy(Spirits.Track))
-                Section(b, "track." + track.Key + ".title", track.Select(n => new KeyValuePair<string, NodeVtable>(n.Identifier, Space(n))));
+                Section(b, "track." + track.Key + ".title", track.Select(n => new KeyValuePair<string, NodeVtable>(n.Identifier, Space(n))), row: true);
             b.PopContext();
         }
 
         private static void Line(GraphBuilder b, string id, Func<string> text)
             => b.AddItem(ControlId.Structural("spirit:" + id), new NodeVtable { Announcements = new[] { new NodeAnnouncement(text, live: true, kind: AnnouncementKinds.Label) } });
 
-        private static void Section(GraphBuilder b, string name, IEnumerable<KeyValuePair<string, NodeVtable>> rows)
+        private static void Section(GraphBuilder b, string name, IEnumerable<KeyValuePair<string, NodeVtable>> rows, bool row = false)
         {
             var list = rows.ToList();
             if (list.Count == 0) return;
             b.SetRegion(name).PushContext(Strings.Get(name));
-            foreach (var row in list) b.AddItem(ControlId.Structural(name + ":" + row.Key), row.Value);
+            if (row) b.StartRow(edges: true);
+            foreach (var item in list) b.AddItem(ControlId.Structural(name + ":" + item.Key), item.Value);
+            if (row) b.EndRow();
             b.PopContext();
         }
 
