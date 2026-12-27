@@ -52,17 +52,25 @@ namespace JaggedEar.Module.Screens.Game
 
         private static bool Up(TutorialPopupView view) => view != null && view.isActiveAndEnabled && view._shouldBeShown;
 
+        // The words last let through: the guide speaks of what has just happened, so new ones wait until
+        // that has been told.
+        private static string _ready;
+
+        private static string Raw => Waiting != null ? Waiting.Label.text : Panel != null && Up(Panel.PopupPanel) ? Panel.PopupPanel.Label.text : null;
+        private static bool Ready => Raw != null && Raw == _ready;
+
         /// <summary>Whether the guide has words to be read before anything can be done: the game refuses
-        /// every choice until then. True too in the moment between one of its popups and the next.</summary>
-        public static bool Holds => Waiting != null || (Panel != null && !Up(Panel.PopupPanel) && Panel._thingsToShow.Any());
+        /// every choice until then. True too in the moment between one of its popups and the next, and
+        /// while its words wait for what happened to be told.</summary>
+        public static bool Holds => Waiting != null || (Raw != null ? !Ready : Panel != null && Panel._thingsToShow.Any());
 
         /// <summary>The words that wait, as a control, or null.</summary>
-        public static ControlId GuideId => Waiting == null ? null : ControlId.Structural("tutorial:" + Waiting.Label.text);
+        public static ControlId GuideId => Waiting == null || !Ready ? null : ControlId.Structural("tutorial:" + Waiting.Label.text);
 
         public static void Guide(GraphBuilder b) => b.AddItem(GuideId, GameNodes.Button(() => Panel == null ? null : Words(Panel), Next));
 
         /// <summary>What the guide asks the player to do now, or null.</summary>
-        public static string Instruction => Panel != null && Waiting == null && Up(Panel.PopupPanel) ? Words(Panel) : null;
+        public static string Instruction => Waiting == null && Ready ? Words(Panel) : null;
 
         // The lands it lights up are named: the words say only "the highlighted Mountain".
         private static string Words(TutorialPanel panel)
@@ -82,6 +90,7 @@ namespace JaggedEar.Module.Screens.Game
 
         public override void Build(GraphBuilder b)
         {
+            if (GuideId == null) return;
             b.BeginStop("guide");
             Guide(b);
             b.BeginStop("island").PushContext(Strings.Get("game.map"));
@@ -108,8 +117,9 @@ namespace JaggedEar.Module.Screens.Game
 
         /// <summary>Per frame at the table: say a new instruction, and tell the guide of what the player has
         /// gone to look at, where it waits for a panel of the game's to be opened and closed.</summary>
-        public static void Tick()
+        public static void Tick(bool settled)
         {
+            if (settled && Raw != null) _ready = Raw;
             string now = Instruction;
             // Put away and up again round a choice's second step, it is the same instruction still.
             if (now != null && now != _said) Speech.Say(now);

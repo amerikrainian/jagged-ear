@@ -161,8 +161,8 @@ namespace JaggedEar.Module
             Safe(TextEdit.Tick, "text edit");
             InputManager.Tick();
             Safe(_journal.Tick, "journal");
-            Safe(Screens.Game.TutorialScreen.Tick, "tutorial");
             Safe(Core.Events.GameEvents.Flush, "events");
+            Safe(() => Screens.Game.TutorialScreen.Tick(_journal.Settled), "tutorial");
             ScreenManager.Tick();
             if (!TextEdit.OwnsKeyboard) Navigation.TickTypeahead();
             Safe(Later.Tick, "later");

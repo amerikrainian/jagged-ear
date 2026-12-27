@@ -22,10 +22,13 @@ namespace JaggedEar.Module
         private float? _since;
         private readonly HashSet<JournalEntry> _turned = new HashSet<JournalEntry>(); // whose card was read out
 
+        /// <summary>Whether all that happened has been told.</summary>
+        public bool Settled => _since == null;
+
         public void Tick()
         {
             var gc = Live.Gc;
-            if (gc == null) { _game = null; return; }
+            if (gc == null) { _game = null; _since = null; return; }
             var journal = gc.Journal;
             int count = journal.JournalEntries.Count();
             if (gc != _game)

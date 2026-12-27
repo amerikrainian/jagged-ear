@@ -51,7 +51,7 @@ namespace JaggedEar.Module.Screens.Game
             if (any) _idleSince = null;
             else
             {
-                if (_idleSince == null || Open.Playing) _idleSince = UnityEngine.Time.unscaledTime;
+                if (_idleSince == null || Open.Playing || TutorialScreen.Holds) _idleSince = UnityEngine.Time.unscaledTime;
                 Nothing(b, within: open.Count > 0);
             }
             // Said as it came, and here to be read again: last, as what is asked comes first.
