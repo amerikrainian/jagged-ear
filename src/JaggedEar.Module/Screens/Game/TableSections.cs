@@ -171,7 +171,7 @@ namespace JaggedEar.Module.Screens.Game
             Row(b, "explore", () => Invaders.Explore(gc), null);
             b.SetRegion("fear");
             Row(b, "fear", () => Invaders.Fear(gc), () => Invaders.FearDetails(gc));
-            Row(b, "terror", () => Invaders.Terror(gc), () => new[] { Cards.Victory(gc.TerrorLevelCardController) });
+            Row(b, "terror", () => string.Join(", ", new[] { Invaders.Terror(gc), gc.TerrorLevel > 3 || gc.TerrorLevelCardController == null ? null : Cards.Victory(gc.TerrorLevelCardController) }.Where(t => !string.IsNullOrEmpty(t))), null);
             foreach (var card in gc.FearEarned.CardControllers) Card(b, "earned", card);
             b.SetRegion("blight");
             Row(b, "blight", () => Invaders.Blight(gc), () => new[] { Cards.Body(gc.BlightCardController) });
@@ -215,7 +215,19 @@ namespace JaggedEar.Module.Screens.Game
         }
 
         private static void Card(GraphBuilder b, string where, CardController card, Func<string> state = null)
-            => b.AddItem(ControlId.Structural("invaders:" + where + ":" + card.Identifier + card.InstanceIdentifier), Nodes.Of(card, state));
+        {
+            string id = "invaders:" + where + ":" + card.Identifier + card.InstanceIdentifier;
+            var levels = card is FearCardController ? Cards.Body(card)?.Split('\n') : null;
+            if (levels == null || !Table.Readouts.Card.Speaks("effect")) { b.AddItem(ControlId.Structural(id), Nodes.Of(card, state)); return; }
+            // A fear card known: what it does at each terror level, a line each under its name.
+            b.PushContext(Cards.Title(card), positions: false);
+            for (int i = 0; i < levels.Length; i++)
+            {
+                string level = levels[i];
+                b.AddItem(ControlId.Structural(id + ":" + i), GameNodes.Text(() => level));
+            }
+            b.PopContext();
+        }
     }
 
     /// <summary>The spirits at the table, with several: Enter takes one's cards and panel in hand.</summary>
