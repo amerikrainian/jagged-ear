@@ -466,7 +466,6 @@ namespace JaggedEar.Core.Strings
             D("damage.health", "{0} health"),
             D("damage.on", "{0} damage"),
             D("damage.destroys", "{0} damage, destroys {1}"),
-            D("damage.left", "{0} left"),
             D("board.name", "board {0}"),
             // {0} = the board, {1} = the side's number.
             D("board.side", "{0} side {1}"),
