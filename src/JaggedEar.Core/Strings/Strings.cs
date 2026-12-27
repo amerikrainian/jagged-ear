@@ -44,6 +44,7 @@ namespace JaggedEar.Core.Strings
             D("role.heading", "heading"),
             D("role.list", "list"),
             D("role.table", "table"),
+            D("role.table", "table"),
             D("role.link", "link"),
             D("role.edit", "edit"),
 

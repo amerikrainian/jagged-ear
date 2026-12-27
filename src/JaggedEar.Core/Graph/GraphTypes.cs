@@ -226,6 +226,22 @@ namespace JaggedEar.Core.Graph
         /// non-directionally (the reconcile fallback after a row vanishes, and type-ahead landings) by
         /// sliding along the destination row's Left/Right edges to the same column.</summary>
         public int Column = -1;
+
+        /// <summary>Optional. The table cell this node is; its announcements are the content alone.</summary>
+        public TableCell Cell;
+    }
+
+    /// <summary>A cell's place in a table read as a screen reader reads one: a move to another row says the
+    /// row's header, one to another column the column's, then the content; what has not changed is not said
+    /// again. No numbers, by the user's choice.</summary>
+    public sealed class TableCell
+    {
+        /// <summary>The table's key: cells of one table share it, across rebuilds.</summary>
+        public object Table;
+        /// <summary>From 1, the header row and column counted.</summary>
+        public int Row, Column;
+        /// <summary>The headers, null on a header cell itself (its content is the header).</summary>
+        public string RowHeader, ColumnHeader;
     }
 
     /// <summary>A directed edge to another node, with an optional spoken transition line (a "lane

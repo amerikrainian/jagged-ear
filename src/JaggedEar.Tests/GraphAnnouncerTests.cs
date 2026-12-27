@@ -46,6 +46,29 @@ namespace JaggedEar.Tests
             Assert.Equal("Hard", GraphAnnouncer.Compose(from, to));
         }
 
+        private static GraphNode Cell(string content, int row, int column, string rowHeader, string columnHeader, GraphNode table)
+        {
+            var node = Node(content, table);
+            node.Id = ControlId.Structural(row + ":" + column);
+            node.Vtable.Cell = new TableCell { Table = "t", Row = row, Column = column, RowHeader = rowHeader, ColumnHeader = columnHeader };
+            return node;
+        }
+
+        [Fact]
+        public void ATableSaysOnlyTheHeaderThatChanged()
+        {
+            var table = Context("Statistics", "table");
+            var a = Cell("33", 2, 2, "Powers Used", "This Game", table);
+            var right = Cell("0", 2, 3, "Powers Used", "All Time", table);
+            var below = Cell("5", 3, 3, "Fear", "All Time", table);
+            var name = Cell("Fear", 3, 1, null, "Statistic", table);
+
+            Assert.Equal("Statistics, table, Powers Used, This Game, 33", GraphAnnouncer.Compose(null, a));
+            Assert.Equal("All Time, 0", GraphAnnouncer.Compose(a, right));
+            Assert.Equal("Fear, 5", GraphAnnouncer.Compose(right, below));
+            Assert.Equal("Statistic, Fear", GraphAnnouncer.Compose(below, name));
+        }
+
         [Fact]
         public void EnteringNestedContextReadsEnteredLevels()
         {

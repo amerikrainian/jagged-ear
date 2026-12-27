@@ -84,7 +84,7 @@ namespace JaggedEar.Module.Screens
         }
     }
 
-    /// <summary>The rows of the game's statistics table: "Fear generated, all time 0, global 12,345".</summary>
+    /// <summary>The game's statistics table, header row and all, read as a screen reader reads a table.</summary>
     internal static class StatisticsRows
     {
         public static void Build(GraphBuilder b, StatisticsPanel panel)
@@ -92,13 +92,30 @@ namespace JaggedEar.Module.Screens
             var heads = Cells(panel.HeaderGrid.transform);
             var cells = Cells(panel.Grid.transform);
             int columns = heads.Count;
-            if (panel.IsLoading || columns == 0) { b.AddItem(ControlId.Structural("stats:loading"), GameNodes.Text(() => Strings.Get("stats.loading"))); return; }
-            for (int row = 0; row + columns <= cells.Count; row += columns)
+            if (panel.IsLoading || columns < 2) { b.AddItem(ControlId.Structural("stats:loading"), GameNodes.Text(() => Strings.Get("stats.loading"))); return; }
+            int rows = cells.Count / columns + 1;
+            b.PushContext(null, Strings.Get("role.table"), positions: false);
+            for (int row = 1; row <= rows; row++)
             {
-                int at = row;
-                b.AddItem(ControlId.Structural("stats:" + row), GameNodes.Text(() => cells[at] + ", "
-                    + string.Join(", ", Enumerable.Range(1, columns - 1).Select(c => heads[c] + " " + cells[at + c]))));
+                b.StartRow("stats", edges: true);
+                for (int column = 1; column <= columns; column++)
+                {
+                    string content = row == 1 ? heads[column - 1] : cells[(row - 2) * columns + column - 1];
+                    b.AddItem(ControlId.Structural("stats:" + row + ":" + column), new NodeVtable
+                    {
+                        Announcements = new[] { GameNodes.LabelPart(() => content) },
+                        SearchText = () => content,
+                        Cell = new TableCell
+                        {
+                            Table = "stats", Row = row, Column = column,
+                            RowHeader = row > 1 && column > 1 ? cells[(row - 2) * columns] : null,
+                            ColumnHeader = row > 1 ? heads[column - 1] : null,
+                        },
+                    });
+                }
+                b.EndRow();
             }
+            b.PopContext();
         }
 
         // The rows of a table filled again are only destroyed at the frame's end.

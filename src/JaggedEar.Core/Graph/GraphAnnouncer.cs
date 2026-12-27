@@ -44,6 +44,7 @@ namespace JaggedEar.Core.Graph
                 for (int j = i; j < toPath.Count; j++)
                 {
                     var text = LeafText(toPath[j]);
+                    if (toPath[j] == to) AddPlace(parts, from?.Vtable?.Cell, to.Vtable?.Cell);
                     if (string.IsNullOrEmpty(text)) continue;
                     // Dedupe: a level whose label just duplicates the next level down (or the control
                     // itself, a "Game difficulty" section wrapping the "Game difficulty" control).
@@ -66,6 +67,15 @@ namespace JaggedEar.Core.Graph
                 sb.Append(parts[p]);
             }
             return sb.ToString();
+        }
+
+        // Where a cell is, as far as it is news coming from another.
+        private static void AddPlace(List<string> parts, TableCell from, TableCell to)
+        {
+            if (to == null) return;
+            bool same = from != null && Equals(from.Table, to.Table);
+            if ((!same || from.Row != to.Row) && !string.IsNullOrEmpty(to.RowHeader)) parts.Add(to.RowHeader);
+            if ((!same || from.Column != to.Column) && !string.IsNullOrEmpty(to.ColumnHeader)) parts.Add(to.ColumnHeader);
         }
 
         /// <summary>The full readout for a landing with no prior focus (screen entry, focus restore).</summary>
