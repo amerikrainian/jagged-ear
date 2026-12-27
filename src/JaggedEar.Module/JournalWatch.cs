@@ -18,7 +18,9 @@ namespace JaggedEar.Module
         private GameController _game;
         private readonly HashSet<JournalEntry> _told = new HashSet<JournalEntry>();
         private int _count, _turn;
-        private string _phase;
+        private float _changed;
+        private float? _since;
+        private readonly HashSet<JournalEntry> _turned = new HashSet<JournalEntry>(); // whose card was read out
 
         public void Tick()
         {
@@ -30,30 +32,44 @@ namespace JaggedEar.Module
             {
                 _game = gc;
                 _told.Clear();
+                _turned.Clear();
                 foreach (var entry in journal.JournalEntries) _told.Add(entry);
                 _count = count;
                 _turn = gc.TurnIndex;
-                _phase = null;
+                _since = null;
                 return;
             }
-            if (count == _count) return;
-            foreach (var entry in journal.JournalEntries.Skip(_count).ToList()) Card(gc, entry);
-            _count = count;
+            float now = UnityEngine.Time.unscaledTime;
+            if (count != _count)
+            {
+                _count = count;
+                _changed = now;
+                if (_since == null) _since = now;
+            }
+            // What a thing led to is folded into its own line once that is written ("paid 1 Energy" into
+            // the card played): the journal is read when it rests, or at the latest soon after.
+            if (_since == null || (now - _changed < 0.4f && now - _since < 1.5f)) return;
+            _since = null;
+            Tell(gc);
+        }
+
+        private void Tell(GameController gc)
+        {
             int from = _turn;
             _turn = gc.TurnIndex;
             for (int turn = from; turn <= _turn; turn++)
-                foreach (var line in journal.GetDisplayText(false, turn))
+            {
+                var lines = gc.Journal.GetDisplayText(false, turn).ToDictionary(l => l.Item1, l => l.Item2);
+                foreach (var entry in gc.Journal.JournalEntries.Where(e => e.TurnIndex == turn).ToList())
                 {
-                    if (!_told.Add(line.Item1) || line.Item1.IsUndoRelated) continue;
-                    if (string.IsNullOrWhiteSpace(line.Item2) || line.Item2.StartsWith("<i>Missing")) continue;
-                    // A phase's inner steps are entries of the same words.
-                    if (line.Item1 is ChangeStateJournalEntry)
-                    {
-                        if (line.Item2 == _phase) continue;
-                        _phase = line.Item2;
-                    }
-                    GameEvents.Raise(Kind(line.Item1), Core.Text.Icons.Words(line.Item2));
+                    if (_told.Contains(entry)) continue;
+                    if (_turned.Add(entry)) Card(gc, entry);
+                    if (!lines.TryGetValue(entry, out string text)) continue; // held until its effects are in, or folded away
+                    _told.Add(entry);
+                    if (entry.IsUndoRelated || string.IsNullOrWhiteSpace(text) || text.StartsWith("<i>Missing")) continue;
+                    GameEvents.Raise(Kind(entry), Core.Text.Icons.Words(text));
                 }
+            }
         }
 
         // A card turned up and about to act: its rules, which the game holds up on the screen.

@@ -18,17 +18,19 @@ namespace JaggedEar.Module.Screens.Game
         public const string Stop = "decision";
 
         private string _first; // the decision that last headed the list
+        private float? _idleSince;
         private string _settling; // the question that last took the focus
 
         public override void Build(GraphBuilder b)
         {
             var open = Open.All();
-            b.BeginStop(Stop).PushContext(Strings.Get("game.decision"), positions: false);
+            b.BeginStop(Stop);
+            if (open.Count > 0) b.PushContext(Strings.Get("game.decision"), positions: false);
             bool any = false;
-            foreach (var asked in open.Where(d => !(d is ContinueDecision)).GroupBy(d => d.Prompt ?? ""))
+            foreach (var asked in open.GroupBy(d => d.Prompt ?? ""))
             {
                 b.SetRegion(asked.Key);
-                b.PushContext(asked.Key);
+                if (asked.Key.Length > 0) b.PushContext(asked.Key);
                 foreach (var decision in asked)
                     foreach (var choice in decision.Choices())
                     {
@@ -36,13 +38,19 @@ namespace JaggedEar.Module.Screens.Game
                         b.AddItem(Id(decision, choice), choice.Node());
                     }
                 foreach (var decision in asked) any |= Buttons(b, decision);
-                b.PopContext();
+                if (asked.Key.Length > 0) b.PopContext();
             }
-            b.SetRegion("continue");
-            foreach (var decision in open.OfType<ContinueDecision>()) any |= Buttons(b, decision);
-            if (!any) b.AddItem(ControlId.Structural("choice:none"), UI.GameNodes.Text(() => Interop.Live.Gc?.StateController?.Title));
-            b.PopContext();
+            if (any) _idleSince = null;
+            else
+            {
+                if (_idleSince == null) _idleSince = UnityEngine.Time.unscaledTime;
+                b.AddItem(ControlId.Structural("choice:none"), UI.GameNodes.Text(Idle));
+            }
+            if (open.Count > 0) b.PopContext();
         }
+
+        // Between any two choices the game asks nothing for a moment: that is not worth a word.
+        private string Idle() => UnityEngine.Time.unscaledTime - _idleSince < 1f ? null : Interop.Live.Gc?.StateController?.Title;
 
         private static bool Buttons(GraphBuilder b, Decision decision)
         {
@@ -51,7 +59,7 @@ namespace JaggedEar.Module.Screens.Game
             {
                 var vt = button.Node();
                 vt.ControlType = ControlTypes.Button;
-                b.AddItem(ControlId.Structural("choice:" + decision.Key + ":button:" + button.Id), vt);
+                b.AddItem(Id(decision, button, "button:"), vt);
                 any = true;
             }
             return any;
@@ -78,11 +86,19 @@ namespace JaggedEar.Module.Screens.Game
         {
             if (top?.Key == _first) return;
             _first = top?.Key;
-            if (top == null || top.Rank == 0 || top.Rank >= 4 || !Equals(Navigation.FocusedStopKey, Stop)) return;
+            if (top == null || top.Rank == 0 || top.Rank >= 5 || !Equals(Navigation.FocusedStopKey, Stop)) return;
             string at = Navigation.FocusedNode?.Id.StructuralKey?.ToString() ?? "";
-            if (!at.StartsWith("choice:none") && !Open.All().Any(d => d.Rank >= 4 && at.StartsWith("choice:" + d.Key + ":"))) return;
-            var choice = top.Choices().FirstOrDefault();
-            if (choice != null) Navigation.FocusNode(Id(top, choice));
+            if (!at.StartsWith("choice:none") && !Open.All().Any(d => d.Rank >= 5 && at.StartsWith("choice:" + d.Key + ":"))) return;
+            var to = Top(top);
+            if (to != null) Navigation.FocusNode(to);
+        }
+
+        private static ControlId Top(Decision decision)
+        {
+            var choice = decision.Choices().FirstOrDefault();
+            if (choice != null) return Id(decision, choice);
+            var button = decision.Buttons().FirstOrDefault();
+            return button == null ? null : Id(decision, button, "button:");
         }
 
         /// <summary>To the first thing asked, wherever in the list the player last was; from within the
@@ -90,11 +106,11 @@ namespace JaggedEar.Module.Screens.Game
         public static void Jump()
         {
             var first = Open.All().FirstOrDefault();
-            var choice = first?.Choices().Concat(first.Buttons()).FirstOrDefault();
-            if (choice == null || first is ContinueDecision || !Navigation.MoveTo(Id(first, choice))) Navigation.JumpToStop(Stop);
+            var to = first == null ? null : Top(first);
+            if (to == null || !Navigation.MoveTo(to)) Navigation.JumpToStop(Stop);
         }
 
-        private static ControlId Id(Decision decision, Choice choice) => ControlId.Structural("choice:" + decision.Key + ":" + choice.Id);
+        private static ControlId Id(Decision decision, Choice choice, string kind = "") => ControlId.Structural("choice:" + decision.Key + ":" + kind + choice.Id);
 
         public override IEnumerable<ElementAction> GetActions()
         {

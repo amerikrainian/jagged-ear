@@ -127,7 +127,7 @@ namespace JaggedEar.Core.Settings
         public string Line(IEnumerable<Fact> facts)
         {
             var said = Parts(facts).Where(p => p.Spoken).Select(p => p.Text()).Where(t => !string.IsNullOrEmpty(t));
-            string line = string.Join(", ", said);
+            string line = Text.Phrase.Join(said);
             return line.Length > 0 ? line : null;
         }
     }

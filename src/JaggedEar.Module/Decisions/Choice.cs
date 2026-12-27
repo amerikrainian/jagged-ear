@@ -48,7 +48,7 @@ namespace JaggedEar.Module.Decisions
             vt.OnActivate = Take == null ? (Action)null : () => { if (Enabled == null || Enabled()) Take(); };
             vt.OnAdjust = Adjust;
             vt.OnSecondary = Clear == null ? Clear : () => { Clear(); Core.Speech.Say(vt.StateText?.Invoke(), interrupt: true); };
-            vt.StateText = State == null ? State : () => { string now = State(); return string.IsNullOrEmpty(now) ? Core.Strings.Strings.Get("choice.none") : now; };
+            vt.StateText = State == null || Adjust == null ? State : () => { string now = State(); return string.IsNullOrEmpty(now) ? Core.Strings.Strings.Get("choice.none") : now; };
             return vt;
         }
 

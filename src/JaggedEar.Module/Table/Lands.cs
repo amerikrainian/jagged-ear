@@ -24,7 +24,7 @@ namespace JaggedEar.Module.Table
                 .OrderBy(l => (l as LandController)?.NativeOwnerBoard?.Identifier ?? "~").ThenBy(l => (l as LandController)?.NativeLandNumber ?? 99).ToList();
         }
 
-        /// <summary>"A5 wetland"; the board's letter only with several boards.</summary>
+        /// <summary>"A5 wetland": with the board letter even when there is one board, as "1 mountain, 1 city" reads as a count.</summary>
         public static string Name(IslandLocationController location)
         {
             if (!(location is LandController land)) return location.Title;
@@ -34,7 +34,7 @@ namespace JaggedEar.Module.Table
             if (land.NativeLandNumber == 0) return boards ? Strings.F("land.ocean_of", board) : Strings.Get("land.ocean");
             string number = string.Join("-", land.LandNumbers.Where(n => n != 0).Distinct());
             string type = types.Count == 0 ? Strings.Get("land.no_type") : string.Join(" ", types.Select(t => Strings.Get("land." + t.ToString().ToLowerInvariant())));
-            return (boards ? board : "") + number + " " + type;
+            return board + number + " " + type;
         }
 
         /// <summary>What a land's readout is made of. <paramref name="mark"/> is why it is singled out

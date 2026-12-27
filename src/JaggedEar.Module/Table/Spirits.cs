@@ -117,6 +117,6 @@ namespace JaggedEar.Module.Table
             return Strings.Get("presence.destroyed");
         }
 
-        public static string Flat(string title) => title == null ? "" : title.Replace("\n", " ").Trim();
+        public static string Flat(string title) => title == null ? "" : System.Text.RegularExpressions.Regex.Replace(title, "\\s+", " ").Trim();
     }
 }

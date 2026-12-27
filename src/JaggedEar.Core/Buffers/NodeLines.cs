@@ -44,7 +44,7 @@ namespace JaggedEar.Core.Buffers
             }
             head.AddRange(roles);
             head.AddRange(review);
-            if (head.Count > 0) yield return string.Join(", ", head);
+            if (head.Count > 0) yield return Text.Phrase.Join(head);
 
             var headClean = new List<string>();
             foreach (var h in head) headClean.Add(TextFilter.Clean(h));

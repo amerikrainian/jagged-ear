@@ -263,7 +263,7 @@ namespace JaggedEar.Module.Decisions
             int health = g.Pieces[0] is IslandPieceController one ? one.GetCurrentHealth(false, A.IgnoreHealthBonuses) : 0;
             int destroyed = Targets(g).Count(t => On(t) >= t.GetCurrentHealth(false, A.IgnoreHealthBonuses));
             string left = Strings.F("damage.left", A.DamageAmount - Total);
-            if (dealt == 0) return Strings.F("damage.health", health);
+            if (dealt == 0) return Strings.F("damage.health", health) + (Total > 0 ? ", " + left : "");
             return (destroyed > 0 ? Strings.F("damage.destroys", dealt, destroyed) : Strings.F("damage.on", dealt)) + ", " + left;
         }
 

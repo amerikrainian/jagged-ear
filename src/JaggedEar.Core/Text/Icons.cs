@@ -99,7 +99,12 @@ namespace JaggedEar.Core.Text
                 string base_ = Word(of);
                 return of == "RangeArrow" ? base_ + " " + number : number + " " + (number == "1" ? base_ : Plural(base_));
             }
-            return Speech.SpriteName(name).ToLowerInvariant();
+            string split = Speech.SpriteName(name).ToLowerInvariant();
+            // Two terrains drawn as one icon: "SandsWetland" is a land of either.
+            var parts = split.Split(' ');
+            return parts.Length == 2 && Array.IndexOf(Terrains, parts[0]) >= 0 && Array.IndexOf(Terrains, parts[1]) >= 0 ? parts[0] + " or " + parts[1] : split;
         }
+
+        private static readonly string[] Terrains = { "jungle", "mountain", "sands", "wetland", "ocean" };
     }
 }

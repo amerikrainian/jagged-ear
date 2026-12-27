@@ -18,6 +18,7 @@ namespace JaggedEar.Tests
         [InlineData("a land with your {SacredSite}, or", "a land with your sacred site, or")]
         [InlineData("{+1Range} on powers", "+1 range on powers")]
         [InlineData("{RangeArrow2}", "range 2")]
+        [InlineData("target land is {SandsWetland},", "target land is sands or wetland,")]
         [InlineData("x{BR}y", "x\ny")]
         [InlineData("2<sprite name=\"Water\" color=#FFFFFF>", "2 water")]
         [InlineData("<b>Plain</b>", "<b>Plain</b>")]

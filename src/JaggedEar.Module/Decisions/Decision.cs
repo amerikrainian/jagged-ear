@@ -37,7 +37,7 @@ namespace JaggedEar.Module.Decisions
         public virtual bool IsSettled => false;
 
         /// <summary>Where it stands among what is open: a question just put to the player first, then what
-        /// they may do in their own time, then what they may take back.</summary>
+        /// they may do in their own time, then the way on (4), then what they may take back (5).</summary>
         public virtual int Rank => 0;
 
         /// <summary>What is asked, in the game's words less the mouse.</summary>

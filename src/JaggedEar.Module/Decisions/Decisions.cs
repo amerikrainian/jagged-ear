@@ -73,6 +73,8 @@ namespace JaggedEar.Module.Decisions
                 if (view != null) all.Add(make().Bind(activation, view));
             }
             all.RemoveAll(d => d.IsSettled);
+            // What can be taken back is no question by itself: alone, it is on its way out with the phase.
+            if (all.All(d => d.Rank >= 5)) all.Clear();
             // While something must be settled first, the rest only waits.
             return all.Any(d => d.IsExclusive) ? all.Where(d => d.IsExclusive).ToList() : all.OrderBy(d => d.Rank).ToList();
         }

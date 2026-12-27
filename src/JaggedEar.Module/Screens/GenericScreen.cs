@@ -22,7 +22,10 @@ namespace JaggedEar.Module.Screens
 
         public override string Key => "generic";
         public override int Layer => -10;
-        public override bool IsActive() => true;
+        // A game being laid out or put back (loading, an undo) is no screen: its widgets are not in place.
+        public override bool IsActive()
+            => Interop.Views.Get<Handelabra.SpiritIsland.View.LoadingViewController>() == null
+                && (Interop.Live.View == null || Interop.Live.Running || UnityEngine.SceneManagement.SceneManager.sceneCount > 1);
 
         public override void OnFocus()
         {

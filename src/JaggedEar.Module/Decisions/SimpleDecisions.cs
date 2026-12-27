@@ -178,13 +178,12 @@ namespace JaggedEar.Module.Decisions
     {
         private SpiritPhaseActivation A => (SpiritPhaseActivation)Activation;
         public bool IsUndo => Activation is UndoSpiritPhaseActivation;
-        public override int Rank => IsUndo ? 4 : 1;
+        public override int Rank => IsUndo ? 5 : 1;
 
         public override string Prompt => IsUndo ? Strings.Get("growth.undo") : Strings.Get("growth.option");
 
         public override IEnumerable<Choice> Choices()
         {
-            if (A.ShouldUseActivationAutomatically && !IsUndo) yield break; // the game uses it by itself
             var option = A.GrowthOptionController;
             yield return new Choice
             {
@@ -208,7 +207,7 @@ namespace JaggedEar.Module.Decisions
 
     internal sealed class UnplayCardDecision : Decision
     {
-        public override int Rank => 4;
+        public override int Rank => 5;
         public override string Prompt => Strings.Get("cards.unplay");
 
         public override IEnumerable<Choice> Choices()
@@ -256,7 +255,7 @@ namespace JaggedEar.Module.Decisions
     /// warnings it gives of things left undone.</summary>
     internal sealed class ContinueDecision : Decision
     {
-        public override int Rank => 5;
+        public override int Rank => 4;
 
         private ContinueActivationView V => (ContinueActivationView)View;
 

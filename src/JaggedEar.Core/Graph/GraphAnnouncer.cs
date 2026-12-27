@@ -1,3 +1,4 @@
+using JaggedEar.Core.Text;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -61,7 +62,7 @@ namespace JaggedEar.Core.Graph
             var sb = new StringBuilder();
             for (int p = 0; p < parts.Count; p++)
             {
-                if (p > 0) sb.Append(", ");
+                sb.Next();
                 sb.Append(parts[p]);
             }
             return sb.ToString();
@@ -156,7 +157,7 @@ namespace JaggedEar.Core.Graph
                 string t = null;
                 if (anns[i]?.Text != null) t = anns[i].Text();
                 if (string.IsNullOrEmpty(t)) continue;
-                if (sb.Length > 0) sb.Append(", ");
+                sb.Next();
                 sb.Append(t);
             }
             if (node != null && node.Expandable && !node.Vtable.SpeaksOwnExpansion && ExpandedStateText != null)
@@ -164,7 +165,7 @@ namespace JaggedEar.Core.Graph
                 var state = ExpandedStateText(node.Expanded);
                 if (!string.IsNullOrEmpty(state))
                 {
-                    if (sb.Length > 0) sb.Append(", ");
+                    sb.Next();
                     sb.Append(state);
                 }
             }
@@ -178,7 +179,7 @@ namespace JaggedEar.Core.Graph
                 var pos = PositionText(node.PositionIndex, node.PositionCount);
                 if (!string.IsNullOrEmpty(pos))
                 {
-                    if (sb.Length > 0) sb.Append(", ");
+                    sb.Next();
                     sb.Append(pos);
                 }
             }
