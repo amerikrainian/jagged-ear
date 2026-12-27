@@ -50,8 +50,13 @@ namespace JaggedEar.Module.Decisions
                 return;
             }
             Aim.Begin(this, new ActivationViewOf(View), A.PowerToUse.Identifier, () => Strings.F("power.where", A.PowerToUse.Title),
-                () => Targets().Select(t => Target(t)));
+                () => Targets().Select(t => Target(t)).Concat(Blocked()));
         }
+
+        // Those in reach that the tutorial rules out.
+        private IEnumerable<Choice> Blocked()
+            => A.PowerTargetChoices.DistinctAndExpandCombinedLands().Where(t => V.GetCachedCanPowerTargetBeChosen(A, t) && !V.CanPowerTargetBeChosen(A, t))
+                .OrderBy(t => t is IslandLocationController land ? Lands.All().IndexOf(land) : -1).Select(t => Choice.Blocked((BaseController)t, () => EnergyFor(t)));
 
         private Choice Target(PowerTargetController target)
         {

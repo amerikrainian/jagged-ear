@@ -19,6 +19,7 @@ namespace JaggedEar.Tests
             public readonly string[] Options = { "Windowed", "Windowed Borderless", "Fullscreen" };
             public int Value = 1;
             public bool SpeakTitle;
+            public int Blocked = -1; // an option listed as unavailable
             public bool HideCombo; // the picked option removed the combo (focus must land elsewhere)
 
             public override string Key => "test.combo";
@@ -52,7 +53,7 @@ namespace JaggedEar.Tests
                 for (int i = 0; i < Options.Length; i++)
                 {
                     int index = i;
-                    choices.Add(new ChoiceOption(Options[i], () => Value = index));
+                    choices.Add(new ChoiceOption(Options[i], () => Value = index) { Unavailable = i == Blocked });
                 }
                 ChoiceSubmenuScreen.Open("Display Mode", choices, Value, speakTitle: SpeakTitle);
             }
@@ -120,6 +121,27 @@ namespace JaggedEar.Tests
                 // Settled: nothing more is said.
                 Tick(input);
                 Assert.Empty(spoken);
+            });
+        }
+
+        [Fact]
+        public void AnUnavailableOptionSaysSoFirstAndIsNotTaken()
+        {
+            var screen = new ComboScreen { Blocked = 2 };
+            Run(screen, (spoken, input) =>
+            {
+                Assert.True(Navigation.DispatchJustPressed(Action(UiActions.Activate)));
+                Tick(input);
+                spoken.Clear();
+                Assert.True(Navigation.DispatchJustPressed(Action(UiActions.Down)));
+                Assert.Equal(new[] { "Unavailable, Fullscreen, button, 3 of 3" }, spoken.ToArray());
+                spoken.Clear();
+
+                // Enter says why nothing happens, and the list stays.
+                Assert.True(Navigation.DispatchJustPressed(Action(UiActions.Activate)));
+                Tick(input);
+                Assert.Equal(1, screen.Value);
+                Assert.Equal(new[] { "Unavailable" }, spoken.ToArray());
             });
         }
 

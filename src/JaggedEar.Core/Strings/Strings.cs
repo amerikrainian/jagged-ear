@@ -456,7 +456,7 @@ namespace JaggedEar.Core.Strings
             D("decision.counts_as", "{0} as {1}"),
             // An amount, choice or destination taken back.
             D("choice.none", "none"),
-            D("choice.unavailable", "Unavailable, {0}"),
+            D("choice.unavailable", "Unavailable"),
             D("choice.chosen", "{0} chosen"),
             D("push.to", "to {0}"),
             D("push.where", "push {0} to"),

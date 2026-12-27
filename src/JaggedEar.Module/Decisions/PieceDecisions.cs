@@ -178,12 +178,16 @@ namespace JaggedEar.Module.Decisions
         };
 
         private List<IslandLocationController> Destinations(PieceController piece)
+            => Reachable(piece).Where(l => AllowsDestination(l.Identifier)).ToList();
+
+        // Where the rules let it go, the tutorial aside.
+        private List<IslandLocationController> Reachable(PieceController piece)
         {
             var others = To.Where(kv => kv.Key != piece).ToDictionary(kv => kv.Key, kv => kv.Value);
             if (Most == 1) others.Clear();
             if (others.Count >= Most) return new List<IslandLocationController>();
             return A.PushDestinationChoices.DistinctAndExpandCombinedLands()
-                .Where(l => AllowsDestination(l.Identifier) && A.IsLandAllowedForPiece(piece, l, others)).ToList();
+                .Where(l => A.IsLandAllowedForPiece(piece, l, others)).ToList();
         }
 
         // With one to push, another piece sent takes its place.
@@ -218,6 +222,8 @@ namespace JaggedEar.Module.Decisions
                 Send(piece, l);
                 if (at_once) Finish();
             })).ToList();
+            options.AddRange(Reachable(piece).Where(l => !AllowsDestination(l.Identifier))
+                .Select(l => new ChoiceOption(Table.Readouts.Land.Line(Lands.Facts(l)), null) { Unavailable = true }));
             ChoiceSubmenuScreen.Open(Strings.F("push.where", Pieces.Name(piece)), options);
         }
 

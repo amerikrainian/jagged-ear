@@ -74,7 +74,7 @@ namespace JaggedEar.Module.Screens.Game
         internal static NodeVtable Thing(BaseController thing)
         {
             Func<Choice> choice = () => Open.All().Where(d => !(d is ContinueDecision)).SelectMany(d => d.Choices())
-                .FirstOrDefault(c => c.Subject == thing || (thing is PowerCardController card && c.Subject == card.PowerController));
+                .FirstOrDefault(c => !c.Unavailable && (c.Subject == thing || (thing is PowerCardController card && c.Subject == card.PowerController)));
             var vt = Nodes.Of(thing, () => choice() != null ? Strings.Get("cards.usable") : null);
             vt.OnActivate = () =>
             {

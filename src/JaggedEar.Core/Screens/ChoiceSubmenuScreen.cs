@@ -15,6 +15,8 @@ namespace JaggedEar.Core.Screens
         /// <summary>Extra spoken detail after the label (a hero's items, a cost), or null.</summary>
         public string Detail;
         public bool Enabled = true;
+        /// <summary>Whether it is listed only for what it is, not to be taken now: said ahead of its label.</summary>
+        public bool Unavailable;
         public Action OnSelect;
         /// <summary>More lines about it for the control buffer, or null.</summary>
         public Func<IEnumerable<string>> Details;
@@ -106,7 +108,7 @@ namespace JaggedEar.Core.Screens
                     ControlType = ControlTypes.Button,
                     Announcements = new List<NodeAnnouncement>
                     {
-                        new NodeAnnouncement(() => option.Label, kind: AnnouncementKinds.Label),
+                        new NodeAnnouncement(() => option.Unavailable ? Strings.Get("choice.unavailable") + ", " + option.Label : option.Label, kind: AnnouncementKinds.Label),
                         new NodeAnnouncement(() => option.Detail, kind: AnnouncementKinds.Value),
                         new NodeAnnouncement(() => idx == _current ? Strings.StateSelected : null, kind: AnnouncementKinds.Selected),
                         new NodeAnnouncement(() => option.Enabled ? null : Strings.StateDisabled, kind: AnnouncementKinds.Enabled),
@@ -115,6 +117,7 @@ namespace JaggedEar.Core.Screens
                     Details = option.Details,
                     OnActivate = () =>
                     {
+                        if (option.Unavailable) { Speech.Say(Strings.Get("choice.unavailable"), interrupt: true); return; }
                         if (!option.Enabled) return;
                         Close();
                         option.OnSelect?.Invoke();

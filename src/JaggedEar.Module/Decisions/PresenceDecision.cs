@@ -16,12 +16,17 @@ namespace JaggedEar.Module.Decisions
 
         public override IEnumerable<Choice> Choices()
         {
-            var movable = Allowed(A.PresenceChoices).ToList();
+            var movable = A.PresenceChoices.ToList();
             if (movable.Count == 1) return Destinations(movable[0]);
             var choices = new List<Choice>();
-            foreach (var presence in movable.Where(p => p.NativeOwnerIslandLocation == null))
+            foreach (var presence in movable.Where(p => p.NativeOwnerIslandLocation == null).OrderBy(p => Allows(p.Identifier) ? 0 : 1))
             {
                 var p = presence;
+                if (!Allows(p.Identifier))
+                {
+                    choices.Add(new Choice { Id = p.Identifier, Subject = p, Label = () => Spirits.PresenceAt(p), State = () => Cost(p), Unavailable = true });
+                    continue;
+                }
                 choices.Add(new Choice { Id = p.Identifier, Subject = p, Label = () => Spirits.PresenceAt(p), State = () => Cost(p), Take = () => Aim(p) });
             }
             choices.AddRange(PerGroup(movable.Where(p => p.NativeOwnerIslandLocation != null), Aim));
@@ -39,8 +44,11 @@ namespace JaggedEar.Module.Decisions
                 () => Strings.F("presence.where", Spirits.PresenceAt(presence)), () => Destinations(presence));
 
         private IEnumerable<Choice> Destinations(PieceController presence)
-            => A.DestinationChoices.DistinctAndExpandCombinedLands().OrderBy(d => d is IslandLocationController land ? Lands.All().IndexOf(land) : -1)
-                .Where(d => AllowsDestination(d.Identifier) && A.CanPresenceBeMovedToDestination(presence, d))
-                .Select(d => Choice.Of(d, () => V.ConfirmOrIntend(A, Allow, presence, d)));
+        {
+            var lands = A.DestinationChoices.DistinctAndExpandCombinedLands().OrderBy(d => d is IslandLocationController land ? Lands.All().IndexOf(land) : -1)
+                .Where(d => A.CanPresenceBeMovedToDestination(presence, d)).ToList();
+            return lands.Where(d => AllowsDestination(d.Identifier)).Select(d => Choice.Of(d, () => V.ConfirmOrIntend(A, Allow, presence, d)))
+                .Concat(lands.Where(d => !AllowsDestination(d.Identifier)).Select(d => Choice.Blocked(d)));
+        }
     }
 }

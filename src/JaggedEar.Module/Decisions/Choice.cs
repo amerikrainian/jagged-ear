@@ -40,7 +40,7 @@ namespace JaggedEar.Module.Decisions
                 {
                     Announcements = new List<NodeAnnouncement>
                     {
-                        new NodeAnnouncement(Unavailable ? () => Core.Strings.Strings.F("choice.unavailable", Label()) : Label, kind: AnnouncementKinds.Label),
+                        new NodeAnnouncement(Label, kind: AnnouncementKinds.Label),
                         new NodeAnnouncement(state ?? (() => null), kind: AnnouncementKinds.Value),
                     },
                     SearchText = Label,
@@ -49,6 +49,8 @@ namespace JaggedEar.Module.Decisions
             // Not of the "selected" kind, which would have Tab land on it rather than on the first choice.
             if (StateFirst && State != null)
                 vt.Announcements = new[] { new NodeAnnouncement(State, kind: AnnouncementKinds.Value) }.Concat(vt.Announcements).ToList();
+            if (Unavailable)
+                vt.Announcements = new[] { new NodeAnnouncement(() => Core.Strings.Strings.Get("choice.unavailable"), kind: AnnouncementKinds.Value) }.Concat(vt.Announcements).ToList();
             if (Enabled != null)
                 vt.Announcements = vt.Announcements.Concat(new[] { new NodeAnnouncement(() => Enabled() ? null : Core.Strings.Strings.StateDisabled, kind: AnnouncementKinds.Enabled) }).ToList();
             vt.Details = Details;
@@ -68,6 +70,13 @@ namespace JaggedEar.Module.Decisions
             Take = take,
             State = state,
             Land = subject as IslandLocationController ?? (subject as PieceController)?.NativeOwnerIslandLocation,
+        };
+
+        /// <summary>One the tutorial keeps the player from. No land given: the map marks where something can
+        /// be chosen.</summary>
+        public static Choice Blocked(BaseController subject, Func<string> state = null) => new Choice
+        {
+            Id = subject.Identifier, Subject = subject, State = state, Unavailable = true,
         };
 
         public static Choice Button(string id, Func<string> label, Action take, Func<bool> enabled = null) => new Choice

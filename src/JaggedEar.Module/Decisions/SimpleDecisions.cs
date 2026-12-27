@@ -22,6 +22,7 @@ namespace JaggedEar.Module.Decisions
                 int? amount = a.GetAssociatedAmount(p);
                 yield return Choice.Of(p, () => Submit(p), amount.HasValue ? () => amount.Value.ToString() : (Func<string>)null);
             }
+            foreach (var place in a.LocationChoices.DistinctAndExpandCombinedLands().Where(l => !Allows(l.Identifier))) yield return Choice.Blocked(place);
         }
     }
 
@@ -33,7 +34,8 @@ namespace JaggedEar.Module.Decisions
     internal sealed class SelectCardDecision : Decision
     {
         public override IEnumerable<Choice> Choices()
-            => Allowed(((SelectCardActivation)Activation).CardChoices).Select(c => Choice.Of(c, () => Submit(c), () => Place(c)));
+            => Allowed(((SelectCardActivation)Activation).CardChoices).Select(c => Choice.Of(c, () => Submit(c), () => Place(c)))
+                .Concat(((SelectCardActivation)Activation).CardChoices.Where(c => !Allows(c.Identifier)).Select(c => Choice.Blocked(c, () => Place(c))));
 
         // Where the card is, when the choice spans places ("hand", "discard").
         private string Place(CardController card)
