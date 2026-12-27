@@ -153,23 +153,29 @@ namespace JaggedEar.Module.Decisions
         }
     }
 
-    /// <summary>One of several: the growth groups open to a spirit, or those it may unlock.</summary>
+    /// <summary>One of several: a spirit's growth groups, those not open to it now marked so, or those it
+    /// may unlock.</summary>
     internal sealed class GrowthGroupDecision : Decision
     {
         public override int Rank => 1;
 
         // The game keeps the chosen group's selection open while its options are used.
-        public override bool IsSettled => !Choices().Any();
+        public override bool IsSettled => !Choices().Any(c => !c.Unavailable);
         public override string Prompt => base.Prompt ?? Strings.Get("growth.choose");
 
         public override IEnumerable<Choice> Choices()
         {
-            foreach (var group in Allowed(((SelectGrowthGroupActivation)Activation).GrowthGroupChoices).Where(g => !g.HasBeenUsedThisTurn))
+            var select = (SelectGrowthGroupActivation)Activation;
+            var open = Allowed(select.GrowthGroupChoices).Where(g => !g.HasBeenUsedThisTurn).ToList();
+            foreach (var group in select is UnlockGrowthGroupActivation ? select.GrowthGroupChoices : select.SpiritController.AllGrowthGroupControllers)
             {
                 var g = group;
+                bool unavailable = !open.Contains(g);
                 yield return new Choice
                 {
-                    Id = g.Identifier, Subject = g, Label = () => Spirits.Growth(g), State = () => Spirits.GrowthState(g), Take = () => Submit(g),
+                    Id = g.Identifier, Subject = g, Label = () => Spirits.Growth(g), Take = () => Submit(g), Unavailable = unavailable,
+                    // Why, when there is more to say than that it is unavailable: used, locked.
+                    State = () => unavailable && !g.HasBeenUsedThisTurn && !(g.HasLocking && g.IsUnlocked == false) ? null : Spirits.GrowthState(g),
                     Details = () => g.GrowthOptionControllers.Select(Spirits.Growth),
                 };
             }

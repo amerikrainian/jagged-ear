@@ -21,6 +21,8 @@ namespace JaggedEar.Module.Decisions
         public Func<string> State;
         public Func<IEnumerable<string>> Details;
         public Func<bool> Enabled;
+        /// <summary>Whether it is only listed for what it is, not to be taken now: said ahead of its label.</summary>
+        public bool Unavailable;
         public Action Take;
         public Action<int, bool> Adjust;
         public Action Clear;
@@ -35,7 +37,7 @@ namespace JaggedEar.Module.Decisions
                 {
                     Announcements = new List<NodeAnnouncement>
                     {
-                        new NodeAnnouncement(Label, kind: AnnouncementKinds.Label),
+                        new NodeAnnouncement(Unavailable ? () => Core.Strings.Strings.F("choice.unavailable", Label()) : Label, kind: AnnouncementKinds.Label),
                         new NodeAnnouncement(State ?? (() => null), kind: AnnouncementKinds.Value),
                     },
                     SearchText = Label,
@@ -46,6 +48,7 @@ namespace JaggedEar.Module.Decisions
             vt.Details = Details;
             if (Subject != null) vt.Subject = () => Subject;
             vt.OnActivate = Take == null ? (Action)null : () => { if (Enabled == null || Enabled()) Take(); };
+            if (Unavailable) vt.OnActivate = () => Core.Speech.Say(Core.Strings.Strings.Get("growth.unusable"), interrupt: true);
             vt.OnAdjust = Adjust;
             vt.OnSecondary = Clear == null ? Clear : () => { Clear(); Core.Speech.Say(vt.StateText?.Invoke(), interrupt: true); };
             vt.StateText = State == null || Adjust == null ? State : () => { string now = State(); return string.IsNullOrEmpty(now) ? Core.Strings.Strings.Get("choice.none") : now; };

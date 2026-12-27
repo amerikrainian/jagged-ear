@@ -81,7 +81,7 @@ namespace JaggedEar.Module.Screens.Game
             _settling = first?.Key;
             if (first == null) return;
             // On the island, what is answered by a land is answered there: say it and leave the cursor.
-            var choice = first.Choices().FirstOrDefault();
+            var choice = first.Choices().FirstOrDefault(c => !c.Unavailable);
             if (MapSection.Focused && choice?.Land != null) { Core.Speech.Say(first.Asks); return; }
             if (choice != null) Navigation.FocusNode(Id(first, choice));
             else Navigation.FocusStop(Stop);
@@ -108,7 +108,7 @@ namespace JaggedEar.Module.Screens.Game
             // The player walking on to another spirit's choices, theirs still open, is no loss of place.
             bool gone = !open.Any(d => d.Key == _at);
             var next = gone && _seat != null ? open.FirstOrDefault(d => d.Owner == _seat && d.Rank < 4) : null;
-            if (next != null && next.Choices().Any()) Navigation.FocusNode(Top(next));
+            if (next != null && next.Choices().Any(c => !c.Unavailable)) Navigation.FocusNode(Top(next));
             if (!gone || next != null || UnityEngine.Time.unscaledTime - _since > 1.5f) _at = null;
         }
 
@@ -127,7 +127,7 @@ namespace JaggedEar.Module.Screens.Game
 
         private static ControlId Top(Decision decision)
         {
-            var choice = decision.Choices().FirstOrDefault();
+            var choice = decision.Choices().FirstOrDefault(c => !c.Unavailable);
             if (choice != null) return Id(decision, choice);
             var button = decision.Buttons().FirstOrDefault();
             return button == null ? null : Id(decision, button, "button:");
