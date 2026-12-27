@@ -48,6 +48,7 @@ namespace JaggedEar.Module.Decisions
                         Land = land.Key,
                         Label = () => At(g.Label, land.Key, first),
                         State = () => Count(g) == 0 ? null : g.Pieces.Count == 1 ? Strings.StateSelected : Strings.F("choice.chosen", Count(g)),
+                        StateFirst = true,
                         Take = () => Enter(g),
                         Adjust = (sign, large) => Change(g, sign),
                         Clear = () => { foreach (var p in g.Pieces) Taken.Remove(p); },
@@ -333,8 +334,10 @@ namespace JaggedEar.Module.Decisions
             foreach (var view in V.GetToggleLandViews(A))
             {
                 var v = view;
-                yield return Choice.Of(v.Location, () => V.ClickedLand(A, v),
+                var choice = Choice.Of(v.Location, () => V.ClickedLand(A, v),
                     () => V._selectedLands.Contains(v.Location as LandController) ? Strings.StateSelected : null);
+                choice.StateFirst = true;
+                yield return choice;
             }
         }
 

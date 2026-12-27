@@ -19,6 +19,8 @@ namespace JaggedEar.Module.Decisions
         public Func<string> Label;
         /// <summary>What stands with it now: "selected", "2 damage"; spoken when it changes.</summary>
         public Func<string> State;
+        /// <summary>Whether the state is said ahead of all else: what is selected, among many that may be.</summary>
+        public bool StateFirst;
         public Func<IEnumerable<string>> Details;
         public Func<bool> Enabled;
         /// <summary>Whether it is only listed for what it is, not to be taken now: said ahead of its label.</summary>
@@ -32,17 +34,21 @@ namespace JaggedEar.Module.Decisions
         public NodeVtable Node()
         {
             NodeVtable vt;
+            var state = StateFirst ? null : State;
             if (Label != null)
                 vt = new NodeVtable
                 {
                     Announcements = new List<NodeAnnouncement>
                     {
                         new NodeAnnouncement(Unavailable ? () => Core.Strings.Strings.F("choice.unavailable", Label()) : Label, kind: AnnouncementKinds.Label),
-                        new NodeAnnouncement(State ?? (() => null), kind: AnnouncementKinds.Value),
+                        new NodeAnnouncement(state ?? (() => null), kind: AnnouncementKinds.Value),
                     },
                     SearchText = Label,
                 };
-            else vt = Nodes.Of(Subject, State);
+            else vt = Nodes.Of(Subject, state);
+            // Not of the "selected" kind, which would have Tab land on it rather than on the first choice.
+            if (StateFirst && State != null)
+                vt.Announcements = new[] { new NodeAnnouncement(State, kind: AnnouncementKinds.Value) }.Concat(vt.Announcements).ToList();
             if (Enabled != null)
                 vt.Announcements = vt.Announcements.Concat(new[] { new NodeAnnouncement(() => Enabled() ? null : Core.Strings.Strings.StateDisabled, kind: AnnouncementKinds.Enabled) }).ToList();
             vt.Details = Details;

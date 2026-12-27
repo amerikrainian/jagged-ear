@@ -127,6 +127,7 @@ namespace JaggedEar.Module.Decisions
                     Id = "element:" + e,
                     Label = () => Strings.Get("element." + e.ToString().ToLowerInvariant()),
                     State = () => Count(e) > 0 ? Strings.F("choice.chosen", Count(e)) : null,
+                    StateFirst = true,
                     Enabled = () => view.IsElementSelectable(A, e),
                     Take = () => Add(e),
                 };
